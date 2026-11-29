@@ -13,8 +13,9 @@ import IconButton from '@mui/material/IconButton';
 import Tooltip from '@mui/material/Tooltip';
 import OpenInNewRoundedIcon from '@mui/icons-material/OpenInNewRounded';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
-import { getBookmarkURL, Note, NoteFolderTree } from '../../types/notes';
-import { folderTypeAppearance } from './types';
+import FolderOutlinedIcon from '@mui/icons-material/FolderOutlined';
+import { getBookmarkURL, Note, NoteFolderTree, noteTypeLabels } from '../../types/notes';
+import { noteTypeAppearance } from './types';
 import { ReorderDragHandle } from './ReorderDragHandle';
 import { useReorderDrag } from './useReorderDrag';
 
@@ -30,21 +31,19 @@ type NoteListProps = {
 
 export function NoteList({ folder, selectedNoteID, canWrite, isBusy, onSelectNote, onToggleCompleted, onMoveNote }: NoteListProps) {
     const drag = useReorderDrag<Note>(canWrite && !isBusy, (_siblings, id, offset) => onMoveNote(id, offset));
-    const { icon: FolderTypeIcon, color } = folderTypeAppearance[folder.type];
-    const isBookmark = folder.type === 'links';
     if (folder.notes.length === 0) {
         return (
             <Stack spacing={1} sx={{ alignItems: 'center', textAlign: 'center', py: 6, px: 2, border: '1px dashed', borderColor: 'divider', borderRadius: '16px' }}>
                 <Box sx={(theme) => ({
                     display: 'grid', placeItems: 'center', width: 56, height: 56, mb: 1,
-                    borderRadius: '18px', bgcolor: alpha(theme.palette[color].main, 0.1), color: theme.palette[color][theme.palette.mode === 'dark' ? 'light' : 'main'],
+                    borderRadius: '18px', bgcolor: alpha(theme.palette.primary.main, 0.1), color: theme.palette.primary[theme.palette.mode === 'dark' ? 'light' : 'main'],
                 })}>
-                    <FolderTypeIcon />
+                    <FolderOutlinedIcon />
                 </Box>
                 <Typography role="status" sx={{ fontWeight: 700 }}>
-                    {folder.type === 'diary' ? 'No notes in this folder.' : 'No items in this folder.'}
+                    No items in this folder.
                 </Typography>
-                <Typography color="text.secondary" variant="body2">A clean slate for whatever comes next.</Typography>
+                <Typography color="text.secondary" variant="body2">Add a diary note, todo, bookmark, or buy list item.</Typography>
             </Stack>
         );
     }
@@ -52,7 +51,13 @@ export function NoteList({ folder, selectedNoteID, canWrite, isBusy, onSelectNot
     return (
         <List disablePadding aria-label="Folder items">
             {folder.notes.map((note) => {
+                const { icon: NoteTypeIcon, color } = noteTypeAppearance[note.type];
+                const isBookmark = note.type === 'links';
+                const hasCheckbox = note.type === 'buy_list' || note.type === 'tasks_list';
                 const bookmarkURL = isBookmark ? getBookmarkURL(note.url ?? '') : null;
+                const detail = isBookmark ? (note.url || 'Add a URL to this bookmark')
+                    : note.type === 'diary' && note.updatedAt ? `Updated ${new Date(note.updatedAt).toLocaleString()}`
+                    : note.type === 'tasks_list' && note.endDate ? `End date: ${note.endDate}` : '';
                 return (
                 <ListItem key={note.id} disablePadding {...drag.rowProps(note.id, folder.notes)} sx={(theme) => ({
                     mb: 1, border: '1px solid', borderRadius: '14px', overflow: 'hidden',
@@ -64,13 +69,13 @@ export function NoteList({ folder, selectedNoteID, canWrite, isBusy, onSelectNot
                     '&:last-child': { mb: 0 },
                     '&:hover': { borderColor: alpha(theme.palette.primary.main, 0.3), boxShadow: `0 3px 12px ${alpha(theme.palette.text.primary, 0.04)}` },
                 })}>
-                    {(folder.type === 'buy_list' || folder.type === 'tasks_list') && (
+                    {hasCheckbox && (
                         <ListItemIcon sx={{ minWidth: 44, pl: 1 }}>
                             <Checkbox
                                 checked={note.completed}
                                 disabled={!canWrite || isBusy}
                                 onChange={() => onToggleCompleted(note)}
-                                slotProps={{ input: { 'aria-label': `${folder.type === 'buy_list' ? 'Purchased' : 'Done'}: ${note.title}` } }}
+                                slotProps={{ input: { 'aria-label': `${note.type === 'buy_list' ? 'Purchased' : 'Done'}: ${note.title}` } }}
                             />
                         </ListItemIcon>
                     )}
@@ -89,25 +94,22 @@ export function NoteList({ folder, selectedNoteID, canWrite, isBusy, onSelectNot
                             '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: -2 },
                         })}
                     >
-                        {(folder.type === 'diary' || folder.type === 'links') && (
+                        {!hasCheckbox && (
                             <Box sx={(theme) => ({
                                 display: 'grid', placeItems: 'center', width: 40, height: 40, flexShrink: 0,
                                 borderRadius: '12px', bgcolor: alpha(theme.palette[color].main, 0.1), color: theme.palette[color][theme.palette.mode === 'dark' ? 'light' : 'main'],
                             })}>
-                                <FolderTypeIcon fontSize="small" />
+                                <NoteTypeIcon fontSize="small" />
                             </Box>
                         )}
                         <ListItemText
                             primary={note.title}
                             sx={{ my: 0 }}
                             slotProps={{
-                                primary: { variant: 'body2', sx: { fontWeight: 500, textDecoration: (folder.type === 'buy_list' || folder.type === 'tasks_list') && note.completed ? 'line-through' : 'none', overflowWrap: 'anywhere' } },
+                                primary: { variant: 'body2', sx: { fontWeight: 500, textDecoration: hasCheckbox && note.completed ? 'line-through' : 'none', overflowWrap: 'anywhere' } },
                                 secondary: { variant: 'caption', sx: { mt: 0.5, overflowWrap: 'anywhere' } },
                             }}
-                            secondary={folder.type === 'links' ? (note.url || 'Add a URL to this bookmark')
-                                : folder.type === 'diary'
-                                ? (note.updatedAt ? `Updated ${new Date(note.updatedAt).toLocaleString()}` : undefined)
-                                : folder.type === 'tasks_list' && note.endDate ? `End date: ${note.endDate}` : undefined}
+                            secondary={[noteTypeLabels[note.type], detail].filter(Boolean).join(' · ')}
                         />
                         {isBookmark
                             ? <OpenInNewRoundedIcon sx={{ fontSize: 18, color: 'text.secondary', flexShrink: 0 }} />

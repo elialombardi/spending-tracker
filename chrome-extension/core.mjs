@@ -56,16 +56,15 @@ export function bookmarkFolders(tree) {
         throw new Error('The API returned an invalid folder tree.');
       }
       const path = [...ancestors, node.name];
-      if (node.type === 'links') {
-        let nextPosition = 0;
-        for (const note of node.notes) {
-          if (!Number.isSafeInteger(note.position) || note.position < 0 || note.position >= Number.MAX_SAFE_INTEGER) {
-            throw new Error(`Folder "${path.join(' / ')}" contains an invalid bookmark position.`);
-          }
-          nextPosition = Math.max(nextPosition, note.position + 1);
+      if ('type' in node) throw new Error('Update the Spending Tracker API before saving bookmarks with this extension.');
+      let nextPosition = 0;
+      for (const note of node.notes) {
+        if (!Number.isSafeInteger(note?.position) || note.position < 0 || note.position >= Number.MAX_SAFE_INTEGER) {
+          throw new Error(`Folder "${path.join(' / ')}" contains an invalid item position.`);
         }
-        result.push({ id: node.id, path: path.join(' / '), nextPosition });
+        nextPosition = Math.max(nextPosition, note.position + 1);
       }
+      result.push({ id: node.id, path: path.join(' / '), nextPosition });
       visit(node.children, path);
     }
   }
@@ -75,11 +74,12 @@ export function bookmarkFolders(tree) {
 
 export function bookmarkPayload({ folderId, title, url, description }, folders) {
   const folder = folders.find(item => item.id === Number(folderId));
-  if (!folder) throw new Error('Choose an existing Bookmarks folder. Refresh folders if it was moved or deleted.');
+  if (!folder) throw new Error('Choose an existing folder. Refresh folders if it was moved or deleted.');
   const trimmedTitle = title.trim();
   if (!trimmedTitle || trimmedTitle.length > 200) throw new Error('Title must contain between 1 and 200 characters.');
   return {
     folderId: folder.id,
+    type: 'links',
     title: trimmedTitle,
     url: bookmarkURL(url),
     description: description.trim() || null,

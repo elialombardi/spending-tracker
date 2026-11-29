@@ -46,7 +46,7 @@ Notes for the AI implementer
 - Where choices exist (e.g., SMS vs email vs push), list pros/cons and provide a reasonable default.
 
 Example quick-start tasks (ask the AI to produce these first)
-- Add TOTP secret management and verification endpoints in `api-go/user`.
+- Add TOTP secret management and verification endpoints in `api-go/services/identity/user`.
 - Add a `MFASetup` React component and a `MFAChallenge` component in `frontend/src/components/MFA/`.
 - Add migration to store `mfa_enabled boolean`, `mfa_totp_secret varchar`, `mfa_recovery_hashes jsonb` (or equivalent), and `webauthn_devices jsonb`.
 

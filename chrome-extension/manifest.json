@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Spending Tracker Bookmarks",
   "version": "1.0.0",
-  "description": "Save the current page to a Bookmarks folder in Spending Tracker.",
+  "description": "Save the current page as a bookmark in any Spending Tracker folder.",
   "minimum_chrome_version": "120",
   "permissions": ["activeTab", "storage"],
   "optional_host_permissions": ["https://*/*", "http://localhost/*", "http://127.0.0.1/*", "http://[::1]/*"],

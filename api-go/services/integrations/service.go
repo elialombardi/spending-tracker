@@ -1,0 +1,88 @@
+package integrations
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"time"
+
+	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/platform/config"
+	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/services/identity/user"
+	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/services/integrations/boxing_events"
+	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/services/integrations/marketplace"
+	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/services/integrations/telegram"
+	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/services/integrations/youtube"
+	"github.com/gofiber/fiber/v3"
+	"gorm.io/gorm"
+)
+
+func Register(app *fiber.App, database *gorm.DB, authenticate *user.AuthMiddleware, ctx context.Context) (func() error, error) {
+	development := os.Getenv("APP_ENV") == "development"
+	boxingEnabled, err := config.Bool("BOXING_SYNC_ENABLED", !development)
+	if err != nil {
+		return nil, err
+	}
+	youtubeEnabled, err := config.Bool("YOUTUBE_SYNC_ENABLED", development)
+	if err != nil {
+		return nil, err
+	}
+	searchEnabled, err := config.Bool("SEARCH_SYNC_ENABLED", !development)
+	if err != nil {
+		return nil, err
+	}
+
+	var notifier marketplace.Notifier
+	client, err := telegram.New(os.Getenv("TELEGRAM_BOT_TOKEN"), os.Getenv("TELEGRAM_CHAT_ID"))
+	if err != nil {
+		return nil, err
+	}
+	if client != nil {
+		notifier = client
+	}
+	var provider marketplace.Provider
+	ebay, err := marketplace.NewEbay(os.Getenv("EBAY_CLIENT_ID"), os.Getenv("EBAY_CLIENT_SECRET"))
+	if err != nil {
+		return nil, err
+	}
+	if ebay != nil {
+		provider = ebay
+	}
+
+	boxing := boxing_events.NewService(database, boxing_events.NewPinnacleClient())
+	video := youtube.NewService(database, youtube.OAuthConfig{
+		ClientID:     os.Getenv("YOUTUBE_CLIENT_ID"),
+		ClientSecret: os.Getenv("YOUTUBE_CLIENT_SECRET"),
+		RedirectURL:  os.Getenv("YOUTUBE_REDIRECT_URL"),
+	})
+	market := marketplace.NewService(database, provider, notifier)
+	boxing_events.NewHandler(boxing).RegisterRoutes(app, authenticate)
+	youtube.NewHandler(video).RegisterRoutes(app, authenticate)
+	marketplace.NewHandler(market).RegisterRoutes(app, authenticate, searchEnabled)
+
+	var schedules []<-chan struct{}
+	stopYoutubeCancellation := context.AfterFunc(ctx, video.Cancel)
+	if boxingEnabled {
+		schedules = append(schedules, boxing.StartBackgroundSync(ctx))
+	}
+	if youtubeEnabled {
+		schedules = append(schedules, video.StartBackgroundSync(ctx))
+	}
+	if searchEnabled {
+		schedules = append(schedules, market.StartBackgroundSync(ctx))
+	}
+	return func() error {
+		defer stopYoutubeCancellation()
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		err := video.Shutdown(shutdownCtx)
+		for _, done := range schedules {
+			select {
+			case <-done:
+			case <-shutdownCtx.Done():
+				return errors.Join(err, fmt.Errorf("wait for background schedulers: %w", shutdownCtx.Err()))
+			}
+		}
+		return err
+	}, nil
+}

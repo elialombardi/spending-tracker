@@ -1,23 +1,22 @@
 import { fetchJSON } from '../client';
 import { endpoints } from '../endpoints';
-import type { Note, NoteFolderTree, NoteFolderType, NoteStyle } from '../../types/notes';
+import type { Note, NoteFolderTree, NoteStyle, NoteType } from '../../types/notes';
 
 type CreateFolderPayload = {
   name: string
-  type?: NoteFolderType
   position?: number
   parentId?: number
 }
 
 type UpdateFolderPayload = {
   name?: string
-  type?: NoteFolderType
   position?: number
   parentId?: number
 }
 
 type CreateNotePayload = {
   folderId: number
+  type: NoteType
   position?: number
   title: string
   content?: string
@@ -30,6 +29,7 @@ type CreateNotePayload = {
 
 type UpdateNotePayload = {
   folderId?: number
+  type?: NoteType
   position?: number
   title?: string
   content?: string

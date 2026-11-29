@@ -15,8 +15,7 @@ import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { format, isValid, parseISO } from 'date-fns';
 import { NoteEditorToolbar } from './NoteEditorToolbar';
 import { NotePreview } from './NotePreview';
-import { getBookmarkURL, NoteStyle } from '../../types/notes';
-import { NoteFolderTree, NoteFolderType } from '../../types/notes';
+import { getBookmarkURL, isNoteType, NoteFolderTree, NoteStyle, NoteType, noteTypeLabels } from '../../types/notes';
 
 type NoteEditorProps = {
     title: string;
@@ -24,7 +23,8 @@ type NoteEditorProps = {
     url: string;
     onURLChange: (value: string) => void;
     style: NoteStyle;
-    folderType: NoteFolderType;
+    noteType: NoteType;
+    onTypeChange: (value: NoteType) => void;
     description: string;
     endDate: string;
     completed: boolean;
@@ -47,7 +47,8 @@ export function NoteEditor({
     url,
     onURLChange,
     style,
-    folderType,
+    noteType,
+    onTypeChange,
     description,
     endDate,
     completed,
@@ -80,8 +81,21 @@ export function NoteEditor({
             {errorMessage && <Alert severity="error">{errorMessage}</Alert>}
 
             <TextField
+                select
+                label="Item type"
+                value={noteType}
+                disabled={!canWrite}
+                onChange={(e) => {
+                    if (isNoteType(e.target.value)) onTypeChange(e.target.value);
+                }}
+            >
+                {Object.entries(noteTypeLabels).map(([value, label]) => (
+                    <MenuItem key={value} value={value}>{label}</MenuItem>
+                ))}
+            </TextField>
+            <TextField
                 autoFocus
-                label={folderType === 'diary' ? 'Note title' : 'Title'}
+                label={noteType === 'diary' ? 'Note title' : 'Title'}
                 required
                 value={title}
                 disabled={!canWrite}
@@ -89,14 +103,14 @@ export function NoteEditor({
                 slotProps={{ htmlInput: { maxLength: 200 } }}
             />
 
-            {(folderType === 'buy_list' || folderType === 'tasks_list') && (
+            {(noteType === 'buy_list' || noteType === 'tasks_list') && (
                 <FormControlLabel
-                    label={folderType === 'buy_list' ? 'Purchased' : 'Done'}
+                    label={noteType === 'buy_list' ? 'Purchased' : 'Done'}
                     control={<Checkbox checked={completed} disabled={!canWrite} onChange={(e) => onCompletedChange(e.target.checked)} />}
                 />
             )}
 
-            {folderType === 'links' && (
+            {noteType === 'links' && (
                 <>
                     <TextField
                         label="URL"
@@ -126,7 +140,7 @@ export function NoteEditor({
                 </>
             )}
 
-            {folderType === 'tasks_list' && (
+            {noteType === 'tasks_list' && (
                 <>
                     <TextField
                         label="Description"
@@ -146,7 +160,7 @@ export function NoteEditor({
                 </>
             )}
 
-            {folderType === 'diary' && (
+            {noteType === 'diary' && (
                 <>
                     <NoteEditorToolbar style={style} canWrite={canWrite} onStyleChange={onStyleChange} />
                     <TextField

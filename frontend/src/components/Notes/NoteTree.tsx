@@ -2,9 +2,9 @@ import { ReactNode } from 'react';
 import Box from '@mui/material/Box';
 import ListItemButton from '@mui/material/ListItemButton';
 import ListItemText from '@mui/material/ListItemText';
+import FolderOutlinedIcon from '@mui/icons-material/FolderOutlined';
 import { alpha } from '@mui/material/styles';
 import { NoteFolderTree } from '../../types/notes';
-import { folderTypeAppearance } from './types';
 import { ReorderDragHandle } from './ReorderDragHandle';
 import { useReorderDrag } from './useReorderDrag';
 
@@ -21,7 +21,6 @@ export function NoteTree({ tree, selectedFolderID, onSelectFolder, canWrite, isB
     const drag = useReorderDrag(canWrite && !isBusy, onMoveFolder);
     function renderTree(nodes: NoteFolderTree[]): ReactNode {
         return nodes.map((folder) => {
-            const { icon: FolderTypeIcon, color } = folderTypeAppearance[folder.type];
             const selected = selectedFolderID === folder.id;
             return (
             <Box component="li" key={folder.id} sx={{ listStyle: 'none' }}>
@@ -53,10 +52,10 @@ export function NoteTree({ tree, selectedFolderID, onSelectFolder, canWrite, isB
                 >
                     <Box sx={(theme) => ({
                         width: 36, height: 36, flexShrink: 0, borderRadius: '10px',
-                        display: 'grid', placeItems: 'center', color: theme.palette[color][theme.palette.mode === 'dark' ? 'light' : 'main'],
-                        bgcolor: alpha(theme.palette[color].main, 0.12),
+                        display: 'grid', placeItems: 'center', color: theme.palette.primary[theme.palette.mode === 'dark' ? 'light' : 'main'],
+                        bgcolor: alpha(theme.palette.primary.main, 0.12),
                     })}>
-                        <FolderTypeIcon sx={{ fontSize: 20 }} />
+                        <FolderOutlinedIcon sx={{ fontSize: 20 }} />
                     </Box>
                     <ListItemText
                         primary={folder.name}

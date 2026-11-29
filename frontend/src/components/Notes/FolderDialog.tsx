@@ -5,15 +5,11 @@ import DialogTitle from '@mui/material/DialogTitle';
 import TextField from '@mui/material/TextField';
 import Button from '@mui/material/Button';
 import Alert from '@mui/material/Alert';
-import MenuItem from '@mui/material/MenuItem';
-import { folderTypeLabels, isNoteFolderType, NoteFolderType } from '../../types/notes';
 
 type FolderDialogProps = {
     open: boolean;
     mode: 'create' | 'rename';
     folderName: string;
-    folderType: NoteFolderType;
-    onTypeChange: (value: NoteFolderType) => void;
     errorMessage: string;
     isSaving: boolean;
     onClose: () => void;
@@ -25,8 +21,6 @@ export function FolderDialog({
     open,
     mode,
     folderName,
-    folderType,
-    onTypeChange,
     errorMessage,
     isSaving,
     onClose,
@@ -47,22 +41,6 @@ export function FolderDialog({
                     onChange={(e) => onChange(e.target.value)}
                     disabled={isSaving}
                 />
-                <TextField
-                    select
-                    fullWidth
-                    margin="dense"
-                    label="Folder type"
-                    value={folderType}
-                    disabled={isSaving}
-                    onChange={(e) => {
-                        if (isNoteFolderType(e.target.value)) onTypeChange(e.target.value);
-                    }}
-                    helperText="Changing type preserves hidden note fields. Child folders keep their own type."
-                >
-                    {Object.entries(folderTypeLabels).map(([value, label]) => (
-                        <MenuItem key={value} value={value}>{label}</MenuItem>
-                    ))}
-                </TextField>
             </DialogContent>
             <DialogActions>
                 <Button onClick={onClose}>Cancel</Button>

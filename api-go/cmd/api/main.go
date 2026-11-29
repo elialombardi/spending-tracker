@@ -10,10 +10,11 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/internal/auth"
-	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/internal/db"
-	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/internal/middleware"
-	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/user"
+	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/migrations"
+	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/platform/config"
+	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/platform/postgres"
+	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/services/identity"
+	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/services/identity/user"
 	"github.com/gofiber/fiber/v3"
 )
 
@@ -26,7 +27,7 @@ func main() {
 }
 
 func run(logger *slog.Logger) (runErr error) {
-	database, err := db.NewDatabase()
+	database, err := postgres.Open()
 	if err != nil {
 		return err
 	}
@@ -35,21 +36,20 @@ func run(logger *slog.Logger) (runErr error) {
 		return err
 	}
 	defer func() { runErr = errors.Join(runErr, sqlDB.Close()) }()
+	if err := migrations.Run(database); err != nil {
+		return err
+	}
 	users := user.NewUserService(database)
-	handler, tokens, closeChallenges, err := auth.NewFromEnvironment(database, users, logger)
+	app := fiber.New(fiber.Config{BodyLimit: 8192})
+	passwordAuth := user.NewAuthService(users)
+	app.Post("/api/auth/login", user.NewUserHandler(users, passwordAuth).Login)
+	closeChallenges, err := identity.RegisterBiometric(app, database, users, logger)
 	if err != nil {
 		return err
 	}
 	defer func() { runErr = errors.Join(runErr, closeChallenges()) }()
-	app := fiber.New(fiber.Config{BodyLimit: 8192})
-	passwordAuth := user.NewAuthService(users)
-	app.Post("/api/auth/login", user.NewUserHandler(users, passwordAuth).Login)
-	handler.RegisterRoutes(app, middleware.JWT(tokens, users))
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	port := os.Getenv("PORT")
-	if port == "" {
-		port = "7004"
-	}
+	port := config.String("PORT", "7004")
 	return app.Listen(":"+port, fiber.ListenConfig{GracefulContext: ctx, ShutdownTimeout: 30 * time.Second})
 }

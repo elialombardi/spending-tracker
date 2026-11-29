@@ -12,34 +12,21 @@ const serverOptions = {
     server: { middlewareMode: true, hmr: false, ws: false, watch: null },
 }
 
-test('folder text export formats each folder type and skips empty optional fields', async () => {
+test('folder text export formats each item in a mixed folder in order', async () => {
     const server = await createServer(serverOptions)
     try {
         const { formatFolderAsText } = await server.ssrLoadModule('/src/components/Notes/utils/folderExport.ts')
         assert.equal(formatFolderAsText({
-            name: 'Shopping', type: 'buy_list',
-            notes: [{ title: 'Milk', completed: true }, { title: ' Eggs ', completed: false }],
-        }), 'Shopping\n\n[x] Milk\n[ ] Eggs')
-        assert.equal(formatFolderAsText({
-            name: 'Chores', type: 'tasks_list',
+            name: 'Mixed',
             notes: [
-                { title: 'Taxes', completed: false, description: 'Collect receipts', endDate: '2026-11-30' },
-                { title: 'Call mom', completed: true, description: null, endDate: null },
-                { title: 'Plain', completed: false, description: '  ', endDate: '' },
+                { type: 'buy_list', title: 'Milk', completed: true },
+                { type: 'tasks_list', title: 'Taxes', completed: false, description: 'Collect receipts', endDate: '2026-11-30' },
+                { type: 'diary', title: 'Monday', content: 'Line one\nLine two' },
+                { type: 'links', title: 'Docs', url: 'https://example.com', description: 'Read later' },
+                { type: 'links', title: 'No URL yet', url: '', description: null },
             ],
-        }), 'Chores\n\n[ ] Taxes (Collect receipts — due 2026-11-30)\n[x] Call mom\n[ ] Plain')
-        assert.equal(formatFolderAsText({
-            name: 'Reading', type: 'links',
-            notes: [
-                { title: 'Docs', url: 'https://example.com', description: 'Read later' },
-                { title: 'No URL yet', url: '', description: null },
-            ],
-        }), 'Reading\n\nDocs — https://example.com\n  Read later\nNo URL yet')
-        assert.equal(formatFolderAsText({
-            name: 'Journal', type: 'diary',
-            notes: [{ title: 'Monday', content: 'Line one\nLine two' }, { title: 'Tuesday', content: '' }],
-        }), 'Journal\n\nMonday\nLine one\nLine two\n\nTuesday')
-        assert.equal(formatFolderAsText({ name: 'Empty', type: 'buy_list', notes: [] }), 'Empty')
+        }), 'Mixed\n\n[x] Milk\n[ ] Taxes (Collect receipts — due 2026-11-30)\n\nMonday\nLine one\nLine two\n\nDocs — https://example.com\n  Read later\nNo URL yet')
+        assert.equal(formatFolderAsText({ name: 'Empty', notes: [] }), 'Empty')
     } finally {
         await server.close()
     }
@@ -64,7 +51,7 @@ test('folder URLs restore root and nested selections without choosing a differen
     }
 })
 
-test('note editors show only the fields for their folder type', async () => {
+test('note editors show only fields for the selected item type', async () => {
     const server = await createServer(serverOptions)
     try {
         const { NoteEditor } = await server.ssrLoadModule('/src/components/Notes/NoteEditor.tsx')
@@ -75,11 +62,11 @@ test('note editors show only the fields for their folder type', async () => {
             canWrite: true, errorMessage: '', onTitleChange() {},
             onContentChange() {}, onStyleChange() {}, onDescriptionChange() {},
             onEndDateChange() {}, onCompletedChange() {},
-            url: 'https://example.com/docs', onURLChange() {},
+            url: 'https://example.com/docs', onURLChange() {}, onTypeChange() {},
         }
-        const render = folderType => renderToStaticMarkup(createElement(
+        const render = noteType => renderToStaticMarkup(createElement(
             LocalizationProvider, { dateAdapter: AdapterDateFns },
-            createElement(NoteEditor, { ...props, folderType }),
+            createElement(NoteEditor, { ...props, noteType }),
         ))
         const buyList = render('buy_list')
         assert.match(buyList, /Purchased/)
@@ -100,6 +87,7 @@ test('note editors show only the fields for their folder type', async () => {
         assert.match(links, /target="_blank" rel="noopener noreferrer"/)
         assert.doesNotMatch(links, /type="checkbox"|Private diary content|End date/)
         for (const markup of [buyList, tasksList, diary, links]) {
+            assert.match(markup, /Item type/)
             assert.doesNotMatch(markup, /Position|type="number"/)
         }
     } finally {
@@ -125,26 +113,24 @@ test('note save action submits its editor form and keeps write and saving restri
     }
 })
 
-test('sidebar tree displays nested folders with type icons but no type labels, items or completion controls', async () => {
+test('sidebar tree displays only typeless folders', async () => {
     const server = await createServer(serverOptions)
     try {
         const { NoteTree } = await server.ssrLoadModule('/src/components/Notes/NoteTree.tsx')
         const tree = ['buy_list', 'tasks_list', 'diary', 'links'].map((type, index) => ({
-            id: index + 1, name: type, type, position: 0, children: [],
-            notes: [{ id: index + 1, title: `Item ${index}`, completed: true, endDate: '2026-11-30' }],
+            id: index + 1, name: `Folder ${index}`, position: 0, children: [],
+            notes: [{ id: index + 1, type, title: `Item ${index}`, completed: true, endDate: '2026-11-30' }],
         }))
         tree[0].children.push({
-            id: 5, name: 'Nested folder', type: 'diary', children: [],
-            notes: [{ id: 5, title: 'Nested item' }],
+            id: 5, name: 'Nested folder', children: [],
+            notes: [{ id: 5, type: 'diary', title: 'Nested item' }],
         })
         const markup = renderToStaticMarkup(createElement(NoteTree, {
             tree, selectedFolderID: 1, onSelectFolder() {},
             canWrite: false, isBusy: false, onMoveFolder() {},
         }))
-        for (const icon of ['ShoppingBagOutlined', 'ChecklistRounded', 'AutoStoriesOutlined', 'BookmarkBorderRounded']) {
-            assert.match(markup, new RegExp(`data-testid="${icon}Icon"`))
-        }
-        assert.doesNotMatch(markup, /Buy list|Tasks list|Diary|class="[^"]*MuiListItemText-secondary/)
+        assert.equal((markup.match(/data-testid="FolderOutlinedIcon"/g) || []).length, 5)
+        assert.doesNotMatch(markup, /Buy list|Todo|Diary|Bookmark|class="[^"]*MuiListItemText-secondary/)
         assert.equal((markup.match(/MuiTypography-body2/g) || []).length, 5)
         assert.match(markup, /Nested folder/)
         assert.equal((markup.match(/aria-label="1 item"/g) || []).length, 5)
@@ -180,46 +166,39 @@ test('folder actions have accessible labels and retain selection and read-only r
     }
 })
 
-test('main item list shows only the selected folder and preserves type-specific completion controls', async () => {
+test('mixed item list shows only direct items with per-item controls', async () => {
     const server = await createServer(serverOptions)
     try {
         const { NoteList } = await server.ssrLoadModule('/src/components/Notes/NoteList.tsx')
-        for (const type of ['buy_list', 'tasks_list', 'diary', 'links']) {
-            const props = {
-                folder: {
-                    id: 1, name: 'Selected folder', type, children: [{
-                        id: 2, name: 'Child folder', type: 'buy_list', children: [],
-                        notes: [{ id: 2, title: 'Child item' }],
-                    }],
-                    notes: [{ id: 1, title: 'Selected item', url: 'https://example.com', completed: true, endDate: '2026-11-30' }],
-                },
-                selectedNoteID: 1, isBusy: false, onSelectNote() {}, onToggleCompleted() {}, onMoveNote() {},
-            }
-            const writable = renderToStaticMarkup(createElement(NoteList, { ...props, canWrite: true }))
-            assert.match(writable, /Selected item/)
-            assert.match(writable, /aria-label="Folder items"/)
-            assert.doesNotMatch(writable, /Child item|Child folder/)
-            if (type === 'diary' || type === 'links') {
-                assert.doesNotMatch(writable, /type="checkbox"|End date:/)
-            } else {
-                assert.equal((writable.match(/type="checkbox"/g) || []).length, 1)
-                assert.match(writable, new RegExp(`${type === 'buy_list' ? 'Purchased' : 'Done'}: Selected item`))
-                const readonly = renderToStaticMarkup(createElement(NoteList, { ...props, canWrite: false }))
-                assert.equal((readonly.match(/disabled="" type="checkbox"/g) || []).length, 1)
-                const busy = renderToStaticMarkup(createElement(NoteList, { ...props, canWrite: true, isBusy: true }))
-                assert.equal((busy.match(/disabled="" type="checkbox"/g) || []).length, 1)
-            }
-            assert.equal(writable.includes('End date: 2026-11-30'), type === 'tasks_list')
-            assert.equal(writable.includes('aria-label="Open bookmark: Selected item"'), type === 'links')
+        const props = {
+            folder: {
+                id: 1, name: 'Selected folder', children: [{
+                    id: 2, name: 'Child folder', children: [],
+                    notes: [{ id: 5, type: 'buy_list', title: 'Child item' }],
+                }],
+                notes: [
+                    { id: 1, type: 'buy_list', title: 'Groceries', completed: true },
+                    { id: 2, type: 'diary', title: 'Journal entry', completed: true, endDate: '2026-11-29' },
+                    { id: 3, type: 'tasks_list', title: 'Call', completed: false, endDate: '2026-11-30' },
+                    { id: 4, type: 'links', title: 'Docs', url: 'https://example.com' },
+                ],
+            },
+            selectedNoteID: 1, isBusy: false, canWrite: true,
+            onSelectNote() {}, onToggleCompleted() {}, onMoveNote() {},
         }
-        for (const type of ['buy_list', 'tasks_list', 'diary']) {
-            const empty = renderToStaticMarkup(createElement(NoteList, {
-                folder: { id: 1, name: 'Empty', type, notes: [] },
-                selectedNoteID: null, canWrite: true, isBusy: false,
-                onSelectNote() {}, onToggleCompleted() {}, onMoveNote() {},
-            }))
-            assert.match(empty, type === 'diary' ? /No notes in this folder/ : /No items in this folder/)
-        }
+        const render = overrides => renderToStaticMarkup(createElement(NoteList, { ...props, ...overrides }))
+        const writable = render({})
+        assert.match(writable, /aria-label="Folder items"/)
+        assert.doesNotMatch(writable, /Child item|Child folder|2026-11-29/)
+        assert.match(writable, /Groceries.*Journal entry.*Call.*Docs/)
+        assert.equal((writable.match(/type="checkbox"/g) || []).length, 2)
+        assert.match(writable, /aria-label="Purchased: Groceries"/)
+        assert.match(writable, /aria-label="Done: Call"/)
+        assert.match(writable, /End date: 2026-11-30/)
+        assert.match(writable, /aria-label="Open bookmark: Docs"/)
+        assert.equal((render({ canWrite: false }).match(/disabled="" type="checkbox"/g) || []).length, 2)
+        assert.equal((render({ isBusy: true }).match(/disabled="" type="checkbox"/g) || []).length, 2)
+        assert.match(render({ folder: { ...props.folder, notes: [] } }), /No items in this folder/)
     } finally {
         await server.close()
     }
@@ -236,7 +215,7 @@ test('bookmark URLs allow only complete HTTP(S) addresses and never render unsaf
             'https://', 'https://example.com/with space', 'https://user:password@example.com', 'https://example.com\\@other.test']) {
             assert.equal(getBookmarkURL(url), null, url)
             const markup = renderToStaticMarkup(createElement(NoteList, {
-                folder: { id: 1, type: 'links', notes: [{ id: 1, title: 'Unsafe', url }] },
+                folder: { id: 1, notes: [{ id: 1, type: 'links', title: 'Unsafe', url }] },
                 selectedNoteID: null, canWrite: false, isBusy: false,
                 onSelectNote() {}, onToggleCompleted() {}, onMoveNote() {},
             }))
@@ -253,7 +232,7 @@ test('bookmark rows open URLs while pencil buttons keep the editor accessible', 
     try {
         const { NoteList } = await server.ssrLoadModule('/src/components/Notes/NoteList.tsx')
         const props = {
-            folder: { id: 1, type: 'links', notes: [{ id: 1, title: 'Reference', url: 'https://example.com' }] },
+            folder: { id: 1, notes: [{ id: 1, type: 'links', title: 'Reference', url: 'https://example.com' }] },
             selectedNoteID: null, canWrite: true, isBusy: false,
             onSelectNote() {}, onToggleCompleted() {}, onMoveNote() {},
         }
@@ -293,30 +272,30 @@ test('notes API supports types, title-only items, date clearing and completion w
     const server = await createServer(serverOptions)
     try {
         const { notesApi } = await server.ssrLoadModule('/src/api/domains/notes.ts')
-        await notesApi.createNoteFolder({ name: 'Shopping', type: 'buy_list' })
-        await notesApi.updateNoteFolder(1, { type: 'tasks_list' })
-        await notesApi.createNote({ folderId: 1, title: 'Milk' })
-        await notesApi.createNote({ folderId: 1, title: 'Task', description: 'Details', endDate: '2026-11-30', completed: true })
+        await notesApi.createNoteFolder({ name: 'Mixed' })
+        await notesApi.updateNoteFolder(1, { name: 'Renamed' })
+        await notesApi.createNote({ folderId: 1, type: 'buy_list', title: 'Milk' })
+        await notesApi.createNote({ folderId: 1, type: 'tasks_list', title: 'Task', description: 'Details', endDate: '2026-11-30', completed: true })
         await notesApi.updateNote(1, { completed: false })
         await notesApi.updateNote(1, { endDate: '' })
-        await notesApi.createNote({ folderId: 1, title: 'No description', description: null })
+        await notesApi.createNote({ folderId: 1, type: 'diary', title: 'No description', description: null })
         await notesApi.updateNote(1, { description: null })
         await notesApi.updateNote(1, { title: 'Preserve description' })
-        await notesApi.createNoteFolder({ name: 'Reading', type: 'links' })
-        await notesApi.createNote({ folderId: 1, title: 'Reference', url: 'https://example.com', description: 'Read later' })
+        await notesApi.createNote({ folderId: 1, type: 'links', title: 'Reference', url: 'https://example.com', description: 'Read later' })
+        await notesApi.updateNote(1, { folderId: 2 })
         await notesApi.updateNote(1, { url: 'https://example.org' })
         assert.deepEqual(calls, [
-            { method: 'POST', path: '/api/note-folders', payload: { name: 'Shopping', type: 'buy_list' } },
-            { method: 'PUT', path: '/api/note-folders/1', payload: { type: 'tasks_list' } },
-            { method: 'POST', path: '/api/notes', payload: { folderId: 1, title: 'Milk' } },
-            { method: 'POST', path: '/api/notes', payload: { folderId: 1, title: 'Task', description: 'Details', endDate: '2026-11-30', completed: true } },
+            { method: 'POST', path: '/api/note-folders', payload: { name: 'Mixed' } },
+            { method: 'PUT', path: '/api/note-folders/1', payload: { name: 'Renamed' } },
+            { method: 'POST', path: '/api/notes', payload: { folderId: 1, type: 'buy_list', title: 'Milk' } },
+            { method: 'POST', path: '/api/notes', payload: { folderId: 1, type: 'tasks_list', title: 'Task', description: 'Details', endDate: '2026-11-30', completed: true } },
             { method: 'PUT', path: '/api/notes/1', payload: { completed: false } },
             { method: 'PUT', path: '/api/notes/1', payload: { endDate: '' } },
-            { method: 'POST', path: '/api/notes', payload: { folderId: 1, title: 'No description', description: null } },
+            { method: 'POST', path: '/api/notes', payload: { folderId: 1, type: 'diary', title: 'No description', description: null } },
             { method: 'PUT', path: '/api/notes/1', payload: { description: null } },
             { method: 'PUT', path: '/api/notes/1', payload: { title: 'Preserve description' } },
-            { method: 'POST', path: '/api/note-folders', payload: { name: 'Reading', type: 'links' } },
-            { method: 'POST', path: '/api/notes', payload: { folderId: 1, title: 'Reference', url: 'https://example.com', description: 'Read later' } },
+            { method: 'POST', path: '/api/notes', payload: { folderId: 1, type: 'links', title: 'Reference', url: 'https://example.com', description: 'Read later' } },
+            { method: 'PUT', path: '/api/notes/1', payload: { folderId: 2 } },
             { method: 'PUT', path: '/api/notes/1', payload: { url: 'https://example.org' } },
         ])
     } finally {

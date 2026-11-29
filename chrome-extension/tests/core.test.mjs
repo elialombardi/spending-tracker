@@ -12,12 +12,12 @@ const session = {
   role: 'Writer',
 };
 const tree = [{
-  id: 1, name: 'Projects', type: 'diary', notes: [], children: [{
-    id: 2, name: 'References', type: 'links', children: [],
-    notes: [{ position: 0 }, { position: 7 }, { position: 2 }],
+  id: 1, name: 'Projects', notes: [], children: [{
+    id: 2, name: 'References', children: [],
+    notes: [{ type: 'links', position: 0 }, { type: 'diary', position: 7 }, { type: 'tasks_list', position: 2 }],
   }],
 }, {
-  id: 3, name: 'Reading', type: 'links', notes: [], children: [],
+  id: 3, name: 'Reading', notes: [], children: [],
 }];
 
 test('connection URLs preserve proxy base paths and only permit secure or loopback servers', () => {
@@ -35,8 +35,9 @@ test('connection URLs preserve proxy base paths and only permit secure or loopba
   }
 });
 
-test('nested Bookmarks folders include full paths and append after existing positions', () => {
+test('all folders are destinations and append after existing items of any type', () => {
   assert.deepEqual(bookmarkFolders(tree), [
+    { id: 1, path: 'Projects', nextPosition: 0 },
     { id: 2, path: 'Projects / References', nextPosition: 8 },
     { id: 3, path: 'Reading', nextPosition: 0 },
   ]);
@@ -46,19 +47,20 @@ test('nested Bookmarks folders include full paths and append after existing posi
   }
   assert.throws(() => bookmarkFolders([{
     ...tree[1], notes: [{ position: -1 }],
-  }]), /invalid bookmark position/);
+  }]), /invalid item position/);
+  assert.throws(() => bookmarkFolders([{ ...tree[0], type: 'diary' }]), /Update the Spending Tracker API/);
 });
 
 test('bookmark drafts validate the selected folder and URL without overwriting hidden fields', () => {
   const draft = { folderId: '2', title: ' Reference ', url: ' https://example.com/docs?q=go#intro ', description: '  ' };
   assert.deepEqual(bookmarkPayload(draft, bookmarkFolders(tree)), {
-    folderId: 2, title: 'Reference', url: 'https://example.com/docs?q=go#intro', description: null, position: 8,
+    folderId: 2, type: 'links', title: 'Reference', url: 'https://example.com/docs?q=go#intro', description: null, position: 8,
   });
   assert.equal(bookmarkPayload({ ...draft, description: ' Read later ' }, bookmarkFolders(tree)).description, 'Read later');
   for (const title of ['', '   ', 'x'.repeat(201)]) {
     assert.throws(() => bookmarkPayload({ ...draft, title }, bookmarkFolders(tree)), /Title must/);
   }
-  assert.throws(() => bookmarkPayload({ ...draft, folderId: 1 }, bookmarkFolders(tree)), /existing Bookmarks folder/);
+  assert.throws(() => bookmarkPayload({ ...draft, folderId: 99 }, bookmarkFolders(tree)), /existing folder/);
   for (const url of [
     '', 'javascript:alert(1)', 'data:text/html,test', 'file:///tmp/test', '//example.com',
     'https:example.com', 'https://', 'https://user:pass@example.com', 'https://example.com/with space',
@@ -101,7 +103,7 @@ test('login, folder reads and bookmark saves use the existing API with isolated 
   assert.deepEqual(JSON.parse(calls[0].options.body), { username: 'fixture-user', password: 'fixture-password' });
   assert.equal(calls[1].options.headers.Authorization, 'Bearer fixture-token');
   assert.deepEqual(JSON.parse(calls[2].options.body), {
-    folderId: 2, title: 'Docs', url: 'https://example.com', description: null, position: 8,
+    folderId: 2, type: 'links', title: 'Docs', url: 'https://example.com', description: null, position: 8,
   });
   for (const { options } of calls) {
     assert.equal(options.credentials, 'omit');
@@ -133,6 +135,6 @@ test('invalid sessions, read-only users and missing folders never send a bookmar
   const draft = { folderId: 2, title: 'Docs', url: 'https://example.com', description: '' };
   await assert.rejects(api.saveBookmark({ ...session, role: 'Reader' }, draft, bookmarkFolders(tree)), /Writer or Admin/);
   await assert.rejects(api.saveBookmark({ ...session, expires_at: '2000-01-01' }, draft, bookmarkFolders(tree)), /expired/);
-  await assert.rejects(api.saveBookmark(session, draft, []), /existing Bookmarks folder/);
+  await assert.rejects(api.saveBookmark(session, draft, []), /existing folder/);
   assert.equal(requests, 0);
 });

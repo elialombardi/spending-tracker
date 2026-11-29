@@ -9,6 +9,7 @@ export interface NoteStyle {
 export interface Note {
   id: number;
   folderId: number;
+  type: NoteType;
   position: number;
   title: string;
   content: string;
@@ -24,22 +25,21 @@ export interface Note {
 export interface NoteFolderTree {
   id: number;
   name: string;
-  type: NoteFolderType;
   position: number;
   parentId?: number | null;
   children: NoteFolderTree[];
   notes: Note[];
 }
-export type NoteFolderType = 'buy_list' | 'tasks_list' | 'diary' | 'links';
+export type NoteType = 'buy_list' | 'tasks_list' | 'diary' | 'links';
 
-export const folderTypeLabels: Record<NoteFolderType, string> = {
-  buy_list: 'Buy list',
-  tasks_list: 'Tasks list',
-  diary: 'Diary',
-  links: 'Bookmarks',
+export const noteTypeLabels: Record<NoteType, string> = {
+  diary: 'Diary note',
+  tasks_list: 'Todo',
+  links: 'Bookmark',
+  buy_list: 'Buy list item',
 };
 
-export function isNoteFolderType(value: string): value is NoteFolderType {
+export function isNoteType(value: string): value is NoteType {
   return value === 'buy_list' || value === 'tasks_list' || value === 'diary' || value === 'links';
 }
 

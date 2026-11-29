@@ -150,7 +150,7 @@ already-issued access tokens remain valid until expiry (up to 15 minutes).
 Renaming does not change the key or invalidate challenges. Deploy both the API
 and frontend updates to enable this page.
 
-Run focused tests with `cd api-go && go test -race ./internal/auth ./internal/middleware ./user`.
+Run focused tests with `cd api-go && go test -race ./services/identity/...`.
 Redis store tests use an in-process Redis test server, not a local Redis service.
 The race detector requires cgo and a C compiler; without them, omit `-race`.
 
@@ -164,16 +164,16 @@ ensure biometric auth is enabled and the full API has been restarted.
 
 ## Mobile app handoffs
 
-- [Notes & Lists](MOBILE_NOTES_HANDOFF.md): folder types, typed editors,
+- [Notes & Lists](MOBILE_NOTES_HANDOFF.md): mixed folders, typed items,
   folder-only navigation, modern UI direction, API contracts, and QA checklist.
 - [Tasks](MOBILE_TASKS_HANDOFF.md): project/work tasks and the Not sent / Sent
-  workflow; distinct from a Notes folder of type `tasks_list`.
+  workflow; distinct from a Notes todo of type `tasks_list`.
 - [Fuel Manager](MOBILE_FUEL_HANDOFF.md): fill-cycle rules, statistics, and history.
 
 ## Correctness regression checks
 
-Run `cd api-go && go test ./notes ./reports ./locations` to check nested note
-folders, transaction summaries, and location update persistence.
+Run `cd api-go && go test ./services/productivity/notes ./services/finance/reports ./services/productivity/locations`
+to check nested note folders, transaction summaries, and location update persistence.
 
 ### Note and folder ordering
 
@@ -207,7 +207,7 @@ Run the measured workloads with:
 
 ```sh
 cd api-go
-go test ./reports ./youtube -run '^$' \
+go test ./services/finance/reports ./services/integrations/youtube -run '^$' \
   -bench 'BenchmarkCategoryMappings|BenchmarkImportTransactions|BenchmarkChannelStatistics' \
   -benchmem -benchtime=300ms
 ```
@@ -356,47 +356,35 @@ and `marketplace_matches` without changing existing tables.
 Regression checks: `cd api-go && go test ./marketplace` and
 `cd frontend && node --test tests/marketplace-search.test.mjs`.
 
-## Notes folder types
+## Notes and mixed folders
 
 The [Chrome extension](chrome-extension/README.md) saves the current browser
-page directly into a Bookmarks folder, with configurable app/API URLs and
+page as a bookmark in any folder, with configurable app/API URLs and
 its own password sign-in. Load [chrome-extension/](chrome-extension/) unpacked
 from `chrome://extensions`; no build is required.
 
-Folders expose `type`: `buy_list`, `tasks_list`, `links`, or `diary` (the default).
-Create/edit it in the folder dialog. Nested folders have independent types.
-Existing folders migrate to diary without changing notes, ordering, or styles.
+Folders have no type and may contain a mix of items. Set `type` on an item,
+not on its folder. New items default to `diary`. Moving an item preserves
+its type; an explicit item-type change preserves hidden fields.
 
-- **Buy list:** item title and purchased checkbox.
-- **Tasks list:** title, description, optional end date, and done checkbox.
-- **Diary:** the existing content editor, styling, and preview.
-- **Bookmarks (`links`):** title, HTTP(S) URL, optional description, and a
+- **Buy list item (`buy_list`):** title and Purchased checkbox.
+- **Todo (`tasks_list`):** title, description, optional end date, and Done checkbox.
+- **Diary note (`diary`):** content editor, styling, and preview.
+- **Bookmark (`links`):** title, HTTP(S) URL, optional description, and a
   separate open-in-new-tab action. Bookmarks have no completion checkbox.
 
-The existing folder create/update endpoints accept `type`; omitted update
-values preserve the current type. Invalid types are rejected. Notes expose
-nullable `description`, nullable `endDate` (`YYYY-MM-DD`), and `completed` alongside their
-existing fields. Note create/update accepts these fields; omitted update fields
-are preserved, `completed: false` reopens an item, and `endDate: ""` clears the
-date. A missing or null description on create is stored/returned as null.
-On update, omitted `description` preserves its value; `description: null`
-clears it. Empty strings remain supported for existing clients. Startup
-migration makes the description column nullable without rewriting existing text
-or empty strings. The web editor treats null as blank and saves a blank
-description as null. Invalid dates are rejected. Switching folder types only changes which
-fields are shown; hidden content, URL, description, date, completion, and styles
-are preserved. No reminder is attached to a note's end date.
+Omitted update fields are preserved. `completed: false` reopens an item,
+`endDate: ""` clears its date, `description: null` clears its description, and
+`url: ""` clears its URL. The web requires a valid HTTP(S) URL when saving a
+bookmark. End dates do not schedule reminders. See the [mobile Notes handoff](MOBILE_NOTES_HANDOFF.md)
+for the full API contract.
 
-Notes also expose `url`, a string that defaults to `""` for existing and new
-records. Create/update accepts it; omitted updates preserve it and `url: ""`
-clears it. Nonempty URLs are trimmed and must be absolute HTTP(S) addresses
-without embedded credentials, whitespace, or backslashes. Invalid URLs return
-HTTP 400. Empty URLs remain supported for folder conversions and older clients;
-the web requires a valid URL when saving a bookmark. The database URL column
-is nullable, with no default; missing or cleared URLs are stored as NULL and
-returned as `""` by the API. Startup AutoMigrate adds the nullable column or
-removes the previous NOT NULL constraint/default without rewriting existing
-NULLs, empty strings, or saved links.
+Back up PostgreSQL before deploying. The migration copies each existing item's
+direct folder type onto the item, then drops the folder type column. Deploy the
+backend and web app together, and update any mobile clients that expect
+`folder.type`. Reload the unpacked Chrome extension after updating its source.
+Do not roll back to the old backend against the migrated database: the old
+model cannot represent mixed folders.
 
 All note types use a responsive right-side editor drawer, full-width on phones,
 with a scrollable form and pinned actions. Closing via Escape, backdrop, or the
@@ -480,41 +468,20 @@ Follow all repository guidelines below.
 ## Backend Guidelines
 
 - Language: Go, as declared in `api-go/go.mod` (currently Go 1.26).
-- HTTP framework: Fiber v3. Use `fiber.Ctx` (not a pointer) for handlers, `c.Bind().Body(...)` / `c.Bind().Query(...)` for request binding, and the static middleware for file serving. Database access: GORM, using SQLite or PostgreSQL drivers already configured by the application.
-- Dependency injection: use `samber/do/v2` and register new dependencies through the existing DI setup when required.
-- DI example, following `api-go/di/di.go`:
-
-```go
-do.Provide(injector, func(i do.Injector) (*myfeature.Service, error) {
-  dbConn := do.MustInvoke[*gorm.DB](i)
-  return myfeature.NewService(dbConn), nil
-})
-
-do.Provide(injector, func(i do.Injector) (*myfeature.Handler, error) {
-  service := do.MustInvoke[*myfeature.Service](i)
-  return myfeature.NewHandler(service), nil
-})
-
-return &AppContainer{
-  MyFeatureService: do.MustInvoke[*myfeature.Service](injector),
-  MyFeatureHandler: do.MustInvoke[*myfeature.Handler](injector),
-}, nil
-```
-
-- If the feature needs another dependency, register that provider first, then resolve it inside the service provider with `do.MustInvoke[...]`.
-- Organize domain work under `api-go/<feature>/`. Follow the nearby pattern of `<feature>_models.go`, `<feature>_service.go`, and `<feature>_handler.go` (or the existing domain naming convention).
+- HTTP framework: Fiber v3. Use `fiber.Ctx` (not a pointer) for handlers and `c.Bind().Body(...)` / `c.Bind().Query(...)` for request binding. The app uses GORM with PostgreSQL; some tests use SQLite.
+- Organize feature code under `api-go/services/<service>/<feature>/`. Keep request/response types and database models with their feature. Wire dependencies with constructors in the owning service's `service.go`.
 - Keep handlers thin: parse and validate HTTP input, authorize, call services, and map HTTP responses. Keep queries, transactions, and business rules in services.
 - Define request/response DTOs and database models explicitly. Use JSON tags and validate incoming data. Do not expose database-only fields accidentally.
 - Register API routes through the domain handler using the existing `/api` grouping. Apply the established authentication and role middleware; do not create unauthenticated endpoints unless the request explicitly requires it.
-- Route registration example, following `api-go/main.go` and feature route files:
+- Route registration example, following the owning service's `service.go` and feature route files:
 
 ```go
-// main.go
-container.MyFeatureHandler.RegisterRoutes(app, container.AuthMiddleware)
+// service.go, inside Register
+myfeature.NewHandler(myfeature.NewService(database)).RegisterRoutes(app, authenticate)
 ```
 
 ```go
-// api-go/myfeature/routes.go
+// myfeature/routes.go
 func (h *Handler) RegisterRoutes(app *fiber.App, authMiddleware *user.AuthMiddleware) {
   group := app.Group("/api/my-feature", authMiddleware.Authenticate)
   group.Get("/items", h.ListItems)
@@ -522,28 +489,18 @@ func (h *Handler) RegisterRoutes(app *fiber.App, authMiddleware *user.AuthMiddle
 }
 ```
 
-- Match the existing convention: the handler owns its `RegisterRoutes` method, while `main.go` wires that handler into the app during startup.
+- The handler owns its routes. The service registers its handlers, and `main.go` selects the service to start. For a new public API prefix, update the [gateway route table](api-go/services/gateway/gateway.go).
 - Return appropriate status codes: `400` for invalid input, `401`/`403` for access failures, `404` for absent resources, and `500` only for unexpected server failures.
 - Use parameterized GORM queries. Make multi-record mutations transactional with `db.Transaction`.
 - Prefer existing helper functions and types in the relevant domain before creating duplicates.
 - Add focused Go tests alongside the affected backend package, especially for business rules, authorization-sensitive behavior, and import/export parsing.
 
-**Database migrations**: When you add new persistent models for a feature, include the corresponding model types in the GORM `AutoMigrate` call so migrations are applied at startup. Edit [api-go/internal/db/gorm_db.go](api-go/internal/db/gorm_db.go#L1) and add your model struct pointers to the `db.AutoMigrate(...)` list. Only include structs that map to real database tables (structs with `gorm` tags); do not add DTOs or in-memory types.
-
-Example snippet:
-
-```go
-// inside NewDatabase() after opening the DB connection
-if err := db.AutoMigrate(
-  &user.User{},
-  &reports.Transaction{},
-  &myfeature.MyModel{}, // add new models here
-); err != nil {
-  return nil, err
-}
-```
-
-If you prefer automated migrations or versioned migrations, add a note here and wire the migration tooling consistently across the app.
+**Database migrations**: Add new persistent model types to `AutoMigrate` in
+[migrations.go](api-go/migrations/migrations.go). The Compose `migrate` role
+applies that schema before the API services start; standalone mode runs it
+at startup. Keep feature models in their owning package and do not register
+request/response DTOs. Identity separately initializes its optional biometric
+schema when the feature is enabled.
 
 ## Frontend Guidelines
 
@@ -563,11 +520,18 @@ If you prefer automated migrations or versioned migrations, add a note here and 
 
 ```text
 api-go/
-  di/                    dependency registration
-  internal/db/           shared database setup
-  internal/dto/          shared DTOs
-  <feature>/             domain handlers, models, and services
-  main.go                application setup
+  main.go                shared launcher (selects APP_SERVICE)
+  cmd/api/               optional authentication-only entry point
+  services/
+    gateway/             public proxy, version endpoint, and web assets
+    identity/            users, password tokens, and biometric auth
+    finance/             fuel and financial reports/transactions
+    productivity/        diary, locations, notes, tasks, and workouts
+    integrations/        boxing, marketplace, YouTube, jobs, and Telegram
+  platform/
+    config/              environment parsing shared across roles
+    postgres/            PostgreSQL connection and database error helpers
+  migrations/            shared schema migration using service-owned models
 
 frontend/
   src/api/               client, endpoint definitions, schemas, API domains
@@ -578,6 +542,12 @@ frontend/
   src/types/             shared type declarations
   src/theme.ts           MUI theme
 ```
+
+There is one Go module and one launcher binary. Compose runs the four API
+services from a shared image and adds the web assets to the gateway image.
+Finance, Productivity, and Integrations reuse Identity's user/token middleware
+for authorization. Keep service-specific code in its service folder;
+`platform/` is for shared infrastructure, not domain models or route handlers.
 
 ## Quality Gate
 

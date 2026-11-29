@@ -1,13 +1,13 @@
 # Spending Tracker Bookmarks for Chrome
 
 A standalone Manifest V3 extension. Open its toolbar popup to capture the
-current page's title and URL, choose a **Bookmarks** folder (including nested
+current page's title and URL, choose a folder (including nested
 folders), optionally add a description, and save to Spending Tracker.
 No npm install, build, background service, or web-app session sharing is needed.
 
 ## Install
 
-1. Deploy the backend with the Notes `links` folder type and `url` field.
+1. Deploy the backend with typeless folders and `type: "links"` on bookmark items.
 2. Open `chrome://extensions` in Chrome 120 or newer.
 3. Enable **Developer mode**, choose **Load unpacked**, and select this
    `chrome-extension` directory, not the repository root.
@@ -20,11 +20,10 @@ No npm install, build, background service, or web-app session sharing is needed.
 8. Visit a website, open the popup, choose a folder, and select **Save bookmark**.
    Keep the popup open until it confirms success.
 
-Use **Open app** to manage folders. If no folders are listed, create a folder
-with type **Bookmarks** in Notes & lists, then choose **Refresh** in the popup.
-Only folders of type `links` are destinations. Each folder's full parent path
-is shown, including parents of other types. The destination is checked again
-before saving, and bookmarks are appended after its current item positions.
+Use **Open app** to manage folders. If no folders are listed, create one in
+Notes & lists, then choose **Refresh** in the popup. Any folder can hold a
+bookmark. The popup shows each folder's full path and appends the bookmark
+after all existing items, regardless of type.
 
 After source updates, use **Reload** on the extension's Chrome management card.
 There is no Chrome Web Store publication or automatic update setup in this repo.
@@ -80,7 +79,7 @@ node --check chrome-extension/popup.mjs
 ```
 
 For manual Chrome integration testing, load the unpacked extension, configure a
-test API, approve its permission, sign in, and save a page into a nested Bookmarks
+test API, approve its permission, sign in, and save a page into a nested
 folder. Verify the note appears in the web app with its title, URL, description,
 and position. Check expired credentials, revoked host permission, a Reader
-account, and a missing/deleted/converted folder.
+account, and a missing or deleted folder.

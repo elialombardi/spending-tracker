@@ -100,7 +100,7 @@ test('reorder controls respect sibling boundaries, nested folders, permissions a
     try {
         const { NoteTree } = await server.ssrLoadModule('/src/components/Notes/NoteTree.tsx')
         const { NoteList } = await server.ssrLoadModule('/src/components/Notes/NoteList.tsx')
-        const folder = (id, name) => ({ id, name, type: 'diary', position: 0, children: [], notes: [] })
+        const folder = (id, name) => ({ id, name, position: 0, children: [], notes: [] })
         const tree = [folder(1, 'First'), folder(2, 'Last')]
         tree[0].children = [folder(3, 'Only child')]
         const treeProps = { tree, selectedFolderID: 1, onSelectFolder() {}, onMoveFolder() {} }
@@ -123,9 +123,9 @@ test('reorder controls respect sibling boundaries, nested folders, permissions a
 
         for (const type of ['buy_list', 'tasks_list', 'diary']) {
             const listProps = {
-                folder: { ...folder(1, 'Items'), type, notes: [
-                    { id: 1, title: 'First item', position: 0 },
-                    { id: 2, title: 'Last item', position: 0 },
+                folder: { ...folder(1, 'Items'), notes: [
+                    { id: 1, type, title: 'First item', position: 0 },
+                    { id: 2, type: 'links', title: 'Last item', position: 0 },
                 ] },
                 selectedNoteID: 1, onSelectNote() {}, onToggleCompleted() {}, onMoveNote() {},
             }

@@ -94,8 +94,8 @@ async function refreshFolders() {
   }
   if (folders.some(folder => folder.id === selected)) $('folder').value = String(selected);
   $('folder-help').textContent = folders.length
-    ? 'Only Bookmarks folders are shown, including nested folders.'
-    : 'No Bookmarks folders yet. Open the app, create a folder with type Bookmarks, then refresh.';
+    ? 'Choose any folder, including nested folders.'
+    : 'No folders yet. Create a folder in the app, then refresh.';
 }
 
 async function captureTab() {

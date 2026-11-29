@@ -1,8 +1,8 @@
 import { Note, NoteFolderTree } from '../../../types/notes';
 
-function formatNote(note: Note, type: NoteFolderTree['type']): string {
+function formatNote(note: Note): string {
     const title = note.title.trim();
-    switch (type) {
+    switch (note.type) {
         case 'buy_list':
             return `${note.completed ? '[x]' : '[ ]'} ${title}`;
         case 'tasks_list': {
@@ -23,7 +23,9 @@ function formatNote(note: Note, type: NoteFolderTree['type']): string {
 
 // Plain-text export of a folder's direct items, in display order.
 export function formatFolderAsText(folder: NoteFolderTree): string {
-    const lines = folder.notes.map((note) => formatNote(note, folder.type));
-    const separator = folder.type === 'diary' ? '\n\n' : '\n';
-    return [folder.name.trim(), lines.join(separator)].filter(Boolean).join('\n\n');
+    const lines = folder.notes.map((note, i) => {
+        const separator = i === 0 ? '' : note.type === 'diary' || folder.notes[i - 1].type === 'diary' ? '\n\n' : '\n';
+        return separator + formatNote(note);
+    });
+    return [folder.name.trim(), lines.join('')].filter(Boolean).join('\n\n');
 }

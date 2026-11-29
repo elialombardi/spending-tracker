@@ -460,12 +460,12 @@ These are references for behavior and contract, not mobile framework choices:
 
 | Reference | What to inspect |
 | --- | --- |
-| [API DTOs](api-go/tasks/projects_tasks.go) | Task, task-details, project, assignment JSON shapes. |
-| [Handlers and routes](api-go/tasks/projects_tasks_handler.go) | Paths, validation, status codes, response mapping. |
-| [Service](api-go/tasks/project_task_service.go) | Query ordering, full-record updates, reassignment behavior. |
-| [Database entities](api-go/internal/db/entities.go) | UUIDs, project relationship, stored fields. |
-| [Authentication middleware](api-go/user/auth_middleware.go) | Bearer authentication behavior. |
-| [Login DTOs](api-go/user/user_dto.go) | Login request and token response. |
+| [API DTOs](api-go/services/productivity/tasks/projects_tasks.go) | Task, task-details, project, assignment JSON shapes. |
+| [Handlers and routes](api-go/services/productivity/tasks/projects_tasks_handler.go) | Paths, validation, status codes, response mapping. |
+| [Service](api-go/services/productivity/tasks/project_task_service.go) | Query ordering, full-record updates, reassignment behavior. |
+| [Database entities](api-go/services/productivity/tasks/entities.go) | UUIDs, project relationship, stored fields. |
+| [Authentication middleware](api-go/services/identity/user/auth_middleware.go) | Bearer authentication behavior. |
+| [Login DTOs](api-go/services/identity/user/user_dto.go) | Login request and token response. |
 | [Web task API](frontend/src/api/domains/tasks.ts) | Existing client calls. |
 | [Web overview](frontend/src/components/pages/TasksBoard.tsx) | Pending totals, views, and task/project mutations. |
 | [Web task form](frontend/src/components/pages/TaskCreateForm.tsx) | Existing defaults and editable fields. |

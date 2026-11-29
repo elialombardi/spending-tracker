@@ -24,7 +24,7 @@ WORKDIR /app
 
 RUN addgroup -S appgroup \
 	&& adduser -S appuser -G appgroup \
-	&& mkdir -p /app/App_Data /app/public \
+	&& mkdir -p /app/public \
 	&& chown -R appuser:appgroup /app
 
 COPY --from=go-build /out/spending-tracker-api /app/spending-tracker-api
@@ -32,7 +32,6 @@ COPY --from=go-build /out/spending-tracker-api /app/spending-tracker-api
 ARG APP_VERSION
 ENV PORT=7004 \
 	STATIC_DIR=/app/public \
-	SPENDING_TRACKER_DB_PATH=/app/App_Data/spending-tracker.db \
 	APP_VERSION=$APP_VERSION
 
 EXPOSE 7004

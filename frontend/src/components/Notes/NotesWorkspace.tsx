@@ -10,9 +10,9 @@ import Divider from '@mui/material/Divider';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import NoteAddIcon from '@mui/icons-material/NoteAdd';
+import FolderOutlinedIcon from '@mui/icons-material/FolderOutlined';
 import ContentCopyRoundedIcon from '@mui/icons-material/ContentCopyRounded';
 import Tooltip from '@mui/material/Tooltip';
-import Chip from '@mui/material/Chip';
 import Drawer from '@mui/material/Drawer';
 import IconButton from '@mui/material/IconButton';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
@@ -24,8 +24,8 @@ import DialogActions from '@mui/material/DialogActions';
 import { isMatch } from 'date-fns';
 import { useTheme, alpha } from '@mui/material/styles';
 import api from '../../api';
-import { Note, NoteFolderTree, NoteFolderType, NoteStyle, folderTypeLabels, getBookmarkURL } from '../../types/notes';
-import { NotesWorkspaceProps, defaultStyle, folderTypeAppearance } from './types';
+import { Note, NoteFolderTree, NoteStyle, NoteType, noteTypeLabels, getBookmarkURL } from '../../types/notes';
+import { NotesWorkspaceProps, defaultStyle } from './types';
 import { findFolderByID, findFolderFromParam, findNoteByID, reorderItems } from './utils/noteTreeUtils';
 import { formatFolderAsText } from './utils/folderExport';
 import { useSnackbar } from '../../hooks/useSnackbar';
@@ -55,6 +55,7 @@ export default function NotesWorkspace({ canWrite }: NotesWorkspaceProps) {
   const [isDiscardDialogOpen, setIsDiscardDialogOpen] = useState(false);
 
   const [title, setTitle] = useState('');
+  const [noteType, setNoteType] = useState<NoteType>('diary');
   const [position, setPosition] = useState('0');
   const [content, setContent] = useState('');
   const [url, setURL] = useState('');
@@ -66,7 +67,6 @@ export default function NotesWorkspace({ canWrite }: NotesWorkspaceProps) {
   const [isFolderDialogOpen, setIsFolderDialogOpen] = useState(false);
   const [folderDialogMode, setFolderDialogMode] = useState<'create' | 'rename'>('create');
   const [folderNameDraft, setFolderNameDraft] = useState('');
-  const [folderTypeDraft, setFolderTypeDraft] = useState<NoteFolderType>('diary');
   const [folderPositionDraft, setFolderPositionDraft] = useState('0');
   const [folderParentID, setFolderParentID] = useState<number | null>(null);
 
@@ -75,15 +75,12 @@ export default function NotesWorkspace({ canWrite }: NotesWorkspaceProps) {
     [folderParam, tree],
   );
   const selectedFolderID = selectedFolder?.id ?? null;
-  const folderType = selectedFolder?.type ?? 'diary';
   const editorFolder = editorFolderID ? findFolderByID(tree, editorFolderID) : null;
-  const editorFolderType = editorFolder?.type ?? 'diary';
-  const itemLabel = editorFolderType === 'links' ? 'bookmark' : editorFolderType === 'diary' ? 'note' : 'item';
+  const itemLabel = noteTypeLabels[noteType].toLowerCase();
   const isDirty = isEditorOpen && savedDraft !== JSON.stringify([
-    editorFolderID, title, position, content, url, description, endDate, completed, style,
+    editorFolderID, noteType, title, position, content, url, description, endDate, completed, style,
   ]);
-  const { icon: FolderTypeIcon, color: folderColor } = folderTypeAppearance[folderType];
-  const folderAccent = theme.palette[folderColor][theme.palette.mode === 'dark' ? 'light' : 'main'];
+  const folderAccent = theme.palette.primary[theme.palette.mode === 'dark' ? 'light' : 'main'];
   const panelSx = {
     borderRadius: '20px',
     bgcolor: 'background.default',
@@ -145,7 +142,7 @@ export default function NotesWorkspace({ canWrite }: NotesWorkspaceProps) {
   function startNewNote() {
     resetEditor();
     setEditorFolderID(selectedFolderID);
-    setSavedDraft(JSON.stringify([selectedFolderID, '', '0', '', '', '', '', false, defaultStyle]));
+    setSavedDraft(JSON.stringify([selectedFolderID, 'diary', '', '0', '', '', '', '', false, defaultStyle]));
     setIsEditorOpen(true);
   }
 
@@ -169,6 +166,7 @@ export default function NotesWorkspace({ canWrite }: NotesWorkspaceProps) {
     setEditorFolderID(null);
     setSelectedNoteID(null);
     setTitle('');
+    setNoteType('diary');
     setPosition('0');
     setContent('');
     setURL('');
@@ -195,6 +193,7 @@ export default function NotesWorkspace({ canWrite }: NotesWorkspaceProps) {
   function loadNote(note: Note) {
     setEditorFolderID(note.folderId);
     setTitle(note.title);
+    setNoteType(note.type);
     setPosition(String(note.position));
     setContent(note.content);
     setURL(note.url ?? '');
@@ -203,7 +202,7 @@ export default function NotesWorkspace({ canWrite }: NotesWorkspaceProps) {
     setCompleted(note.completed);
     setStyle(note.style || defaultStyle);
     setSavedDraft(JSON.stringify([
-      note.folderId, note.title, String(note.position), note.content, note.url ?? '',
+      note.folderId, note.type, note.title, String(note.position), note.content, note.url ?? '',
       note.description ?? '', note.endDate ?? '', note.completed, note.style || defaultStyle,
     ]));
   }
@@ -223,22 +222,22 @@ export default function NotesWorkspace({ canWrite }: NotesWorkspaceProps) {
       setErrorMessage('Position must be a non-negative integer.');
       return;
     }
-    if (editorFolderType === 'tasks_list' && endDate && !isMatch(endDate, 'yyyy-MM-dd')) {
+    if (noteType === 'tasks_list' && endDate && !isMatch(endDate, 'yyyy-MM-dd')) {
       setErrorMessage('End date must be a valid date.');
       return;
     }
-    if (editorFolderType === 'links' && !getBookmarkURL(url)) {
+    if (noteType === 'links' && !getBookmarkURL(url)) {
       setErrorMessage('Enter a complete HTTP or HTTPS URL without credentials or spaces.');
       return;
     }
     setIsSaving(true);
     setErrorMessage('');
     try {
-      const fields = editorFolderType === 'diary' ? { content, style }
-        : editorFolderType === 'links' ? { url: url.trim(), description: description === '' ? null : description }
-        : editorFolderType === 'tasks_list' ? { description: description === '' ? null : description, endDate, completed }
+      const fields = noteType === 'diary' ? { content, style }
+        : noteType === 'links' ? { url: url.trim(), description: description === '' ? null : description }
+        : noteType === 'tasks_list' ? { description: description === '' ? null : description, endDate, completed }
           : { completed };
-      const payload = { folderId: editorFolderID, title: title.trim(), position: nextPosition, ...fields };
+      const payload = { folderId: editorFolderID, type: noteType, title: title.trim(), position: nextPosition, ...fields };
       if (selectedNoteID) {
         const updated = await api.updateNote(selectedNoteID, payload);
         await reloadTree(updated?.id);
@@ -355,16 +354,14 @@ export default function NotesWorkspace({ canWrite }: NotesWorkspaceProps) {
       if (folderDialogMode === 'create') {
         await api.createNoteFolder({
           name: folderNameDraft.trim(),
-          type: folderTypeDraft,
           position: nextPosition,
           parentId: folderParentID ?? undefined,
         });
       } else if (selectedFolderID) {
-        await api.updateNoteFolder(selectedFolderID, { name: folderNameDraft.trim(), type: folderTypeDraft, position: nextPosition });
+        await api.updateNoteFolder(selectedFolderID, { name: folderNameDraft.trim(), position: nextPosition });
       }
       setIsFolderDialogOpen(false);
       setFolderNameDraft('');
-      setFolderTypeDraft('diary');
       setFolderPositionDraft('0');
       await reloadTree();
     } catch (error) {
@@ -389,7 +386,6 @@ export default function NotesWorkspace({ canWrite }: NotesWorkspaceProps) {
                 setFolderParentID(selectedFolderID);
                 setFolderDialogMode('create');
                 setFolderNameDraft('');
-                setFolderTypeDraft('diary');
                 setFolderPositionDraft('0');
                 setIsFolderDialogOpen(true);
               }}
@@ -398,7 +394,6 @@ export default function NotesWorkspace({ canWrite }: NotesWorkspaceProps) {
                 setFolderParentID(null);
                 setFolderDialogMode('create');
                 setFolderNameDraft('');
-                setFolderTypeDraft('diary');
                 setFolderPositionDraft('0');
                 setIsFolderDialogOpen(true);
               }}
@@ -406,7 +401,6 @@ export default function NotesWorkspace({ canWrite }: NotesWorkspaceProps) {
                 setErrorMessage('');
                 setFolderDialogMode('rename');
                 setFolderNameDraft(name);
-                setFolderTypeDraft(selectedFolder?.type ?? 'diary');
                 setFolderPositionDraft(String(selectedFolder?.position ?? 0));
                 setIsFolderDialogOpen(true);
               }}
@@ -455,19 +449,13 @@ export default function NotesWorkspace({ canWrite }: NotesWorkspaceProps) {
                       width: 52, height: 52, flexShrink: 0, borderRadius: '16px', display: 'grid', placeItems: 'center',
                       color: folderAccent, bgcolor: alpha(folderAccent, 0.12),
                     }}>
-                      <FolderTypeIcon sx={{ fontSize: 28 }} />
+                      <FolderOutlinedIcon sx={{ fontSize: 28 }} />
                     </Box>
                     <Box sx={{ minWidth: 0 }}>
                       <Typography variant="h6" component="h2" sx={{ fontWeight: 600, overflowWrap: 'anywhere', mb: 0.75 }}>{selectedFolder.name}</Typography>
                       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-                        <Chip size="small" label={folderTypeLabels[folderType]} sx={{
-                          height: 23, borderRadius: '6px', typography: 'caption', fontWeight: 600,
-                          color: 'text.primary', bgcolor: alpha(folderAccent, 0.1),
-                        }} />
                         <Typography variant="caption" color="text.secondary">
-                          {selectedFolder.notes.length} {folderType === 'diary'
-                            ? (selectedFolder.notes.length === 1 ? 'note' : 'notes')
-                            : (selectedFolder.notes.length === 1 ? 'item' : 'items')}
+                          {selectedFolder.notes.length} {selectedFolder.notes.length === 1 ? 'item' : 'items'}
                         </Typography>
                       </Stack>
                     </Box>
@@ -487,7 +475,7 @@ export default function NotesWorkspace({ canWrite }: NotesWorkspaceProps) {
                     </Tooltip>
                     {!isEditorOpen && (
                       <Button variant="contained" startIcon={<NoteAddIcon />} onClick={startNewNote} disabled={!canWrite || isSaving || isLoading} sx={{ flexShrink: 0, borderRadius: '12px', px: 2.5, py: 1.2, fontWeight: 600 }}>
-                        {folderType === 'links' ? 'New bookmark' : folderType === 'diary' ? 'New note' : 'New item'}
+                        New item
                       </Button>
                     )}
                   </Stack>
@@ -531,7 +519,6 @@ export default function NotesWorkspace({ canWrite }: NotesWorkspaceProps) {
       >
         <Stack direction="row" spacing={2} sx={{ px: { xs: 2, sm: 3 }, py: 2, alignItems: 'center', borderBottom: 1, borderColor: 'divider' }}>
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography variant="overline" color="text.secondary">{folderTypeLabels[editorFolderType]}</Typography>
             <Typography id="note-editor-title" variant="h5" component="h2" sx={{ fontWeight: 700 }}>
               {canWrite ? (selectedNoteID ? `Edit ${itemLabel}` : `New ${itemLabel}`) : `View ${itemLabel}`}
             </Typography>
@@ -557,7 +544,8 @@ export default function NotesWorkspace({ canWrite }: NotesWorkspaceProps) {
             onURLChange={setURL}
             style={style}
             canWrite={canWrite && !isSaving}
-            folderType={editorFolderType}
+            noteType={noteType}
+            onTypeChange={setNoteType}
             description={description}
             endDate={endDate}
             completed={completed}
@@ -604,8 +592,6 @@ export default function NotesWorkspace({ canWrite }: NotesWorkspaceProps) {
         open={isFolderDialogOpen}
         mode={folderDialogMode}
         folderName={folderNameDraft}
-        folderType={folderTypeDraft}
-        onTypeChange={setFolderTypeDraft}
         errorMessage={errorMessage}
         isSaving={isSaving}
         onClose={() => setIsFolderDialogOpen(false)}

@@ -499,12 +499,12 @@ fields, or corrected server-side range semantics needs separate backend scope.
 
 | Reference | What it establishes |
 | --- | --- |
-| [Fuel models and DTOs](api-go/fuel/fuelmanager_models.go) | Request/response fields, numeric user ID, UUID generation, server timestamp. |
-| [Fuel route registration](api-go/fuel/fuelmanager_routes.go) | Actual paths and Admin-only deletion routes. |
-| [Fuel handlers](api-go/fuel/fuelmanager_handler.go) | Cycle enforcement, error messages, 201/204/404 behavior. |
-| [Fuel service](api-go/fuel/fuelmanager_service.go) | Four-GPL rule, per-user reads, ordering, deletion, UTC range bounds. |
-| [Authentication middleware](api-go/user/auth_middleware.go) | Bearer authentication and exact Admin role. |
-| [Login DTOs](api-go/user/user_dto.go) | Existing authentication response. |
+| [Fuel models and DTOs](api-go/services/finance/fuel/fuelmanager_models.go) | Request/response fields, numeric user ID, UUID generation, server timestamp. |
+| [Fuel route registration](api-go/services/finance/fuel/fuelmanager_routes.go) | Actual paths and Admin-only deletion routes. |
+| [Fuel handlers](api-go/services/finance/fuel/fuelmanager_handler.go) | Cycle enforcement, error messages, 201/204/404 behavior. |
+| [Fuel service](api-go/services/finance/fuel/fuelmanager_service.go) | Four-GPL rule, per-user reads, ordering, deletion, UTC range bounds. |
+| [Authentication middleware](api-go/services/identity/user/auth_middleware.go) | Bearer authentication and exact Admin role. |
+| [Login DTOs](api-go/services/identity/user/user_dto.go) | Existing authentication response. |
 | [Web Fuel Manager](frontend/src/pages/FuelManager/FuelManager.tsx) | Current statistics, add actions, history and deletion workflow. |
 | [Web fuel API](frontend/src/api/fuelApi.ts) | Client operations and Fuel cache invalidation; note user-ID type mismatch. |
 | [Web API base](frontend/src/api/baseApi.ts) | `/api` base prefix and authentication/error handling. |

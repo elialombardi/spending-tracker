@@ -2,8 +2,38 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { MemoryRouter } from 'react-router-dom'
+import { createRoutesFromElements, matchRoutes, MemoryRouter } from 'react-router-dom'
 import { createServer } from 'vite'
+
+test('domain routes preserve deep links and admin-only access', async () => {
+    const server = await createServer({
+        configFile: false,
+        optimizeDeps: { noDiscovery: true },
+        server: { middlewareMode: true, hmr: false, ws: false, watch: null },
+    })
+    try {
+        const { AppRoutes } = await server.ssrLoadModule('/src/app/AppRoutes.tsx')
+        const routeTable = (isAdmin, canWrite) => createRoutesFromElements(AppRoutes({ isAdmin, canWrite }).props.children)
+        const reader = routeTable(false, false)
+        const writer = routeTable(false, true)
+        const admin = routeTable(true, true)
+        const match = (routes, path) => matchRoutes(routes, path)?.[0].route.element
+
+        assert.equal(match(reader, '/').props.to, '/map')
+        assert.equal(match(admin, '/').props.to, '/tasks')
+        for (const path of ['/tasks', '/users', '/dashboard', '/fuel-manager', '/admin/tags']) {
+            assert.equal(match(writer, path), undefined, path)
+            assert.ok(match(admin, path), path)
+        }
+        for (const path of ['/map', '/cognitive', '/workout', '/notes?folderId=12', '/diary', '/boxing-events', '/youtube-manager', '/search', '/devices']) {
+            assert.ok(match(reader, path), path)
+        }
+        assert.equal(match(reader, '/notes?folderId=12').props.canWrite, false)
+        assert.equal(match(writer, '/notes?folderId=12').props.canWrite, true)
+    } finally {
+        await server.close()
+    }
+})
 
 test('sidebar prioritizes the main tools and collapses secondary navigation', async () => {
     const server = await createServer({
@@ -12,8 +42,8 @@ test('sidebar prioritizes the main tools and collapses secondary navigation', as
         server: { middlewareMode: true, hmr: false, ws: false, watch: null },
     })
     try {
-        const { default: SidebarNav } = await server.ssrLoadModule('/src/components/NavBar/SidebarNav.tsx')
-        const { getNavigationSections } = await server.ssrLoadModule('/src/components/NavBar/navigationConfig.ts')
+        const { default: SidebarNav } = await server.ssrLoadModule('/src/app/navigation/SidebarNav.tsx')
+        const { getNavigationSections } = await server.ssrLoadModule('/src/app/navigation/navigationConfig.ts')
         const render = (isAdmin, currentPath) => renderToStaticMarkup(createElement(
             MemoryRouter, { initialEntries: [currentPath] },
             createElement(SidebarNav, {
@@ -52,7 +82,7 @@ test('collapsed desktop navigation renders nothing and the sidebar footer hosts 
         server: { middlewareMode: true, hmr: false, ws: false, watch: null },
     })
     try {
-        const { default: SidebarNav } = await server.ssrLoadModule('/src/components/NavBar/SidebarNav.tsx')
+        const { default: SidebarNav } = await server.ssrLoadModule('/src/app/navigation/SidebarNav.tsx')
         const render = props => renderToStaticMarkup(createElement(MemoryRouter, null,
             createElement(SidebarNav, {
                 isDesktop: true, open: false, collapsed: false,

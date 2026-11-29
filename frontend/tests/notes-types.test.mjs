@@ -15,7 +15,7 @@ const serverOptions = {
 test('folder text export formats each item in a mixed folder in order', async () => {
     const server = await createServer(serverOptions)
     try {
-        const { formatFolderAsText } = await server.ssrLoadModule('/src/components/Notes/utils/folderExport.ts')
+        const { formatFolderAsText } = await server.ssrLoadModule('/src/domains/productivity/notes/components/utils/folderExport.ts')
         assert.equal(formatFolderAsText({
             name: 'Mixed',
             notes: [
@@ -35,7 +35,7 @@ test('folder text export formats each item in a mixed folder in order', async ()
 test('folder URLs restore root and nested selections without choosing a different folder for invalid links', async () => {
     const server = await createServer(serverOptions)
     try {
-        const { findFolderFromParam } = await server.ssrLoadModule('/src/components/Notes/utils/noteTreeUtils.ts')
+        const { findFolderFromParam } = await server.ssrLoadModule('/src/domains/productivity/notes/components/utils/noteTreeUtils.ts')
         const nested = { id: 3, children: [] }
         const tree = [{ id: 1, children: [] }, { id: 2, children: [nested] }]
         assert.equal(findFolderFromParam(tree, null), tree[0])
@@ -54,8 +54,8 @@ test('folder URLs restore root and nested selections without choosing a differen
 test('note editors show only fields for the selected item type', async () => {
     const server = await createServer(serverOptions)
     try {
-        const { NoteEditor } = await server.ssrLoadModule('/src/components/Notes/NoteEditor.tsx')
-        const { defaultStyle } = await server.ssrLoadModule('/src/components/Notes/types.ts')
+        const { NoteEditor } = await server.ssrLoadModule('/src/domains/productivity/notes/components/NoteEditor.tsx')
+        const { defaultStyle } = await server.ssrLoadModule('/src/domains/productivity/notes/components/types.ts')
         const props = {
             title: 'Milk', content: 'Private diary content',
             description: 'Task details', endDate: '', completed: true, style: defaultStyle,
@@ -98,7 +98,7 @@ test('note editors show only fields for the selected item type', async () => {
 test('note save action submits its editor form and keeps write and saving restrictions', async () => {
     const server = await createServer(serverOptions)
     try {
-        const { NoteActions } = await server.ssrLoadModule('/src/components/Notes/NoteActions.tsx')
+        const { NoteActions } = await server.ssrLoadModule('/src/domains/productivity/notes/components/NoteActions.tsx')
         const props = {
             canWrite: true, isSaving: false, hasTitle: true, hasSelectedNote: true,
             formID: 'note-editor-form', onDeleteNote() {},
@@ -116,7 +116,7 @@ test('note save action submits its editor form and keeps write and saving restri
 test('sidebar tree displays only typeless folders', async () => {
     const server = await createServer(serverOptions)
     try {
-        const { NoteTree } = await server.ssrLoadModule('/src/components/Notes/NoteTree.tsx')
+        const { NoteTree } = await server.ssrLoadModule('/src/domains/productivity/notes/components/NoteTree.tsx')
         const tree = ['buy_list', 'tasks_list', 'diary', 'links'].map((type, index) => ({
             id: index + 1, name: `Folder ${index}`, position: 0, children: [],
             notes: [{ id: index + 1, type, title: `Item ${index}`, completed: true, endDate: '2026-11-30' }],
@@ -144,7 +144,7 @@ test('sidebar tree displays only typeless folders', async () => {
 test('folder actions have accessible labels and retain selection and read-only restrictions', async () => {
     const server = await createServer(serverOptions)
     try {
-        const { FolderActions } = await server.ssrLoadModule('/src/components/Notes/FolderActions.tsx')
+        const { FolderActions } = await server.ssrLoadModule('/src/domains/productivity/notes/components/FolderActions.tsx')
         const props = {
             selectedFolder: { id: 1, name: 'Selected folder' }, isSidebarOpen: true,
             onOpenCreateDialog() {}, onOpenCreateRootDialog() {}, onToggleSidebar() {},
@@ -169,7 +169,7 @@ test('folder actions have accessible labels and retain selection and read-only r
 test('mixed item list shows only direct items with per-item controls', async () => {
     const server = await createServer(serverOptions)
     try {
-        const { NoteList } = await server.ssrLoadModule('/src/components/Notes/NoteList.tsx')
+        const { NoteList } = await server.ssrLoadModule('/src/domains/productivity/notes/components/NoteList.tsx')
         const props = {
             folder: {
                 id: 1, name: 'Selected folder', children: [{
@@ -207,8 +207,8 @@ test('mixed item list shows only direct items with per-item controls', async () 
 test('bookmark URLs allow only complete HTTP(S) addresses and never render unsafe anchors', async () => {
     const server = await createServer(serverOptions)
     try {
-        const { getBookmarkURL } = await server.ssrLoadModule('/src/types/notes.ts')
-        const { NoteList } = await server.ssrLoadModule('/src/components/Notes/NoteList.tsx')
+        const { getBookmarkURL } = await server.ssrLoadModule('/src/domains/productivity/notes/types.ts')
+        const { NoteList } = await server.ssrLoadModule('/src/domains/productivity/notes/components/NoteList.tsx')
         assert.equal(getBookmarkURL('  https://example.com/docs?q=go#intro  '), 'https://example.com/docs?q=go#intro')
         assert.equal(getBookmarkURL('http://example.com'), 'http://example.com')
         for (const url of ['', 'javascript:alert(1)', 'data:text/html,test', '//example.com', 'https:example.com',
@@ -230,7 +230,7 @@ test('bookmark URLs allow only complete HTTP(S) addresses and never render unsaf
 test('bookmark rows open URLs while pencil buttons keep the editor accessible', async () => {
     const server = await createServer(serverOptions)
     try {
-        const { NoteList } = await server.ssrLoadModule('/src/components/Notes/NoteList.tsx')
+        const { NoteList } = await server.ssrLoadModule('/src/domains/productivity/notes/components/NoteList.tsx')
         const props = {
             folder: { id: 1, notes: [{ id: 1, type: 'links', title: 'Reference', url: 'https://example.com' }] },
             selectedNoteID: null, canWrite: true, isBusy: false,
@@ -271,7 +271,7 @@ test('notes API supports types, title-only items, date clearing and completion w
     }
     const server = await createServer(serverOptions)
     try {
-        const { notesApi } = await server.ssrLoadModule('/src/api/domains/notes.ts')
+        const { notesApi } = await server.ssrLoadModule('/src/domains/productivity/notes/api.ts')
         await notesApi.createNoteFolder({ name: 'Mixed' })
         await notesApi.updateNoteFolder(1, { name: 'Renamed' })
         await notesApi.createNote({ folderId: 1, type: 'buy_list', title: 'Milk' })

@@ -466,13 +466,13 @@ These are references for behavior and contract, not mobile framework choices:
 | [Database entities](api-go/services/productivity/tasks/entities.go) | UUIDs, project relationship, stored fields. |
 | [Authentication middleware](api-go/services/identity/user/auth_middleware.go) | Bearer authentication behavior. |
 | [Login DTOs](api-go/services/identity/user/user_dto.go) | Login request and token response. |
-| [Web task API](frontend/src/api/domains/tasks.ts) | Existing client calls. |
-| [Web overview](frontend/src/components/pages/TasksBoard.tsx) | Pending totals, views, and task/project mutations. |
-| [Web task form](frontend/src/components/pages/TaskCreateForm.tsx) | Existing defaults and editable fields. |
-| [Web Prepare view](frontend/src/components/Tasks/PrepareSection.tsx) | Separate per-task sent-date updates; not actual delivery. |
-| [Web History view](frontend/src/components/Tasks/HistorySection.tsx) | Full-history display and optional assignment. |
-| [Grouping helpers](frontend/src/helpers/comparers.ts) | Current month/project grouping semantics. |
-| [Formatting helpers](frontend/src/helpers/formatters.ts) | EUR currency display and date-only formatting. |
+| [Web task API](frontend/src/domains/productivity/tasks/api.ts) | Existing client calls. |
+| [Web overview](frontend/src/domains/productivity/tasks/components/TasksBoard.tsx) | Pending totals, views, and task/project mutations. |
+| [Web task form](frontend/src/domains/productivity/tasks/components/TaskCreateForm.tsx) | Existing defaults and editable fields. |
+| [Web Prepare view](frontend/src/domains/productivity/tasks/components/PrepareSection.tsx) | Separate per-task sent-date updates; not actual delivery. |
+| [Web History view](frontend/src/domains/productivity/tasks/components/HistorySection.tsx) | Full-history display and optional assignment. |
+| [Grouping helpers](frontend/src/domains/productivity/tasks/comparers.ts) | Current month/project grouping semantics. |
+| [Formatting helpers](frontend/src/domains/productivity/tasks/formatters.ts) | EUR currency display and date-only formatting. |
 
 Follow the API contract, but do not copy web implementation quirks such as
 numeric UUID comparison, UTC-derived "today", or assuming a multi-request

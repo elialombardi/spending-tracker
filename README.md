@@ -508,9 +508,8 @@ schema when the feature is enabled.
 - UI system: MUI with Emotion. Use MUI components and `@mui/icons-material` for controls; retain the existing theme and visual language.
 - Use the latest Material UI documentation for the installed major version before implementing UI work: `@mui/material`, `@mui/icons-material`, and `@mui/x-date-pickers` are already in the repo. Prefer the current docs for component APIs, theming, accessibility, and migration notes instead of older MUI v5-era examples.
 - Routing: React Router. Add the new route and navigation entry through the existing application routing/navigation pattern.
-- Place reusable UI in `frontend/src/components/`; place feature screens in the nearest existing page or feature directory. Do not put all implementation code in `App.tsx`.
-- Use the existing Redux Toolkit and RTK Query setup under `frontend/src/api/`. Extend `baseApi` with `injectEndpoints`, add any shared endpoint metadata or types in the existing API structure, and consume the generated hooks in components instead of ad hoc `fetch` calls.
-- Keep request/response schemas and types in the existing API schema/domain structure. Preserve global ambient types in `src/types/` unless all consumers are intentionally migrated.
+- Put screens, components, and API contracts with their owning domain under `frontend/src/domains/`. Add page routes in that domain's `routes.ts`. Keep shared UI in `frontend/src/shared/ui/`.
+- Use the shared Redux Toolkit and RTK Query setup. Extend [baseApi](frontend/src/shared/api/baseApi.ts) with `injectEndpoints` in the owning domain and consume the generated hooks in components instead of ad hoc `fetch` calls.
 - The Redux store and React Redux provider are already wired into the app. Use functional React components and typed props, follow the repository's existing RTK Query plus local UI state patterns, and do not introduce a second client-side data fetching or state-management library.
 - Implement request loading, errors, empty data, form validation, mutation progress, and success refresh/feedback where relevant.
 - Build responsive layouts with stable dimensions for tables, controls, and dialogs. Use accessible labels, semantic form controls, keyboard support, and tooltips for icon-only buttons.
@@ -534,13 +533,9 @@ api-go/
   migrations/            shared schema migration using service-owned models
 
 frontend/
-  src/api/               client, endpoint definitions, schemas, API domains
-  src/components/        reusable components and feature components
-  src/dashboard/         dashboard-specific UI
-  src/helpers/           shared utility functions
-  src/pages/             page-level screens
-  src/types/             shared type declarations
-  src/theme.ts           MUI theme
+  src/app/               shell, navigation, route assembly, Redux store
+  src/domains/           identity, finance, productivity, integrations
+  src/shared/            HTTP client, base API, config, theme, common UI
 ```
 
 There is one Go module and one launcher binary. Compose runs the four API
@@ -548,6 +543,8 @@ services from a shared image and adds the web assets to the gateway image.
 Finance, Productivity, and Integrations reuse Identity's user/token middleware
 for authorization. Keep service-specific code in its service folder;
 `platform/` is for shared infrastructure, not domain models or route handlers.
+The [frontend](frontend/README.md) mirrors those boundaries in one Vite build
+and is still deployed through the existing gateway.
 
 ## Quality Gate
 

@@ -9,7 +9,7 @@ test('places search, tag filtering, ordering, and coordinate validation', async 
         server: { middlewareMode: true, hmr: false, ws: false, watch: null },
     })
     try {
-        const { filterLocations, isMappableLocation, UNTAGGED } = await server.ssrLoadModule('/src/pages/mapLocations.ts')
+        const { filterLocations, isMappableLocation, UNTAGGED } = await server.ssrLoadModule('/src/domains/productivity/locations/mapLocations.ts')
         const locations = [
             { id: 1, title: 'Zoo', description: 'Family day in Rome', tags: ['Family', 'Family'], lat: 41, lng: 12 },
             { id: 2, title: 'Art cafe', description: 'Coffee in Rome', tags: ['Food'], lat: 0, lng: 0 },

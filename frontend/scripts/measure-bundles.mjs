@@ -23,6 +23,17 @@ async function startupJavaScript(directory) {
 try {
     const lazyDirectory = join(temporaryDirectory, 'lazy')
     const eagerDirectory = join(temporaryDirectory, 'eager')
+    const eagerImports = new Map([
+        [normalizePath(join(root, 'src/domains/productivity/routes.ts')), [
+            "const DiaryPage = lazy(() => import('./diary/DiaryPage'));",
+            "import DiaryPage from './diary/DiaryPage';",
+        ]],
+        [normalizePath(join(root, 'src/domains/integrations/routes.ts')), [
+            "const YoutubeManager = lazy(() => import('./youtube/YoutubeManager').then(module => ({ default: module.YoutubeManager })));",
+            "import { YoutubeManager } from './youtube/YoutubeManager';",
+        ]],
+    ])
+    const transformed = new Set()
     await build({ root, build: { outDir: lazyDirectory, emptyOutDir: true } })
     await build({
         root,
@@ -31,17 +42,16 @@ try {
             name: 'measure-eager-route-baseline',
             enforce: 'pre',
             transform(code, id) {
-                if (id !== normalizePath(join(root, 'src/App.tsx'))) return
-                const eager = code
-                    .replace("const DiaryPage = lazy(() => import('./pages/Diary/DiaryPage'));", "import DiaryPage from './pages/Diary/DiaryPage';")
-                    .replace("const YoutubeManager = lazy(() => import('./pages/YoutubeManager').then(module => ({ default: module.YoutubeManager })));", "import { YoutubeManager } from './pages/YoutubeManager';")
-                if (eager === code || eager.includes('const DiaryPage = lazy') || eager.includes('const YoutubeManager = lazy')) {
-                    throw new Error('Eager route benchmark did not replace both lazy imports')
-                }
+                const imports = eagerImports.get(id)
+                if (!imports) return
+                const eager = code.replace(...imports)
+                if (eager === code) throw new Error(`Eager route benchmark did not replace the lazy import in ${id}`)
+                transformed.add(id)
                 return { code: eager, map: null }
             },
         }],
     })
+    if (transformed.size !== eagerImports.size) throw new Error('Eager route benchmark did not replace both lazy imports')
     console.log(JSON.stringify({
         eagerRoutes: await startupJavaScript(eagerDirectory),
         lazyRoutes: await startupJavaScript(lazyDirectory),

@@ -73,11 +73,11 @@ test('location mutations invalidate shared lists without colliding with YouTube 
     let store
     let baseApi
     try {
-        ;({ store } = await server.ssrLoadModule('/src/api/store.ts'))
-        ;({ baseApi } = await server.ssrLoadModule('/src/api/baseApi.ts'))
-        const { locationsApi } = await server.ssrLoadModule('/src/api/locationsApi.ts')
-        const { locationTagsApi } = await server.ssrLoadModule('/src/api/locationTagsApi.ts')
-        const { youtubeApi } = await server.ssrLoadModule('/src/api/youtube/endpoints.ts')
+        ;({ store } = await server.ssrLoadModule('/src/app/store.ts'))
+        ;({ baseApi } = await server.ssrLoadModule('/src/shared/api/baseApi.ts'))
+        const { locationsApi } = await server.ssrLoadModule('/src/domains/productivity/locations/api/locationsApi.ts')
+        const { locationTagsApi } = await server.ssrLoadModule('/src/domains/productivity/locations/api/locationTagsApi.ts')
+        const { youtubeApi } = await server.ssrLoadModule('/src/domains/integrations/youtube/api/endpoints.ts')
         const count = request => calls.filter(call => call === request).length
         const settle = () => Promise.all(store.dispatch(baseApi.util.getRunningQueriesThunk()))
         await store.dispatch(locationsApi.endpoints.listLocations.initiate()).unwrap()
@@ -125,7 +125,7 @@ test('location mutations invalidate shared lists without colliding with YouTube 
         assert.equal(count('GET /api/youtube/channels'), 2)
         assert.equal(count('GET /api/youtube/videos/latest'), 2)
 
-        const { login, logout } = await server.ssrLoadModule('/src/auth.ts')
+        const { login, logout } = await server.ssrLoadModule('/src/domains/identity/session/auth.ts')
         await login({ username: 'second-account', password: 'test-password' })
         assert.deepEqual(store.getState().baseApi.queries, {})
         assert.deepEqual(store.getState().baseApi.mutations, {})

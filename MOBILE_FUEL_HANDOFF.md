@@ -505,10 +505,10 @@ fields, or corrected server-side range semantics needs separate backend scope.
 | [Fuel service](api-go/services/finance/fuel/fuelmanager_service.go) | Four-GPL rule, per-user reads, ordering, deletion, UTC range bounds. |
 | [Authentication middleware](api-go/services/identity/user/auth_middleware.go) | Bearer authentication and exact Admin role. |
 | [Login DTOs](api-go/services/identity/user/user_dto.go) | Existing authentication response. |
-| [Web Fuel Manager](frontend/src/pages/FuelManager/FuelManager.tsx) | Current statistics, add actions, history and deletion workflow. |
-| [Web fuel API](frontend/src/api/fuelApi.ts) | Client operations and Fuel cache invalidation; note user-ID type mismatch. |
-| [Web API base](frontend/src/api/baseApi.ts) | `/api` base prefix and authentication/error handling. |
-| [Application routes](frontend/src/App.tsx) | Existing web route `/fuel-manager`. |
+| [Web Fuel Manager](frontend/src/domains/finance/fuel/page/FuelManager.tsx) | Current statistics, add actions, history and deletion workflow. |
+| [Web fuel API](frontend/src/domains/finance/fuel/api.ts) | Client operations and Fuel cache invalidation; note user-ID type mismatch. |
+| [Web API base](frontend/src/shared/api/baseApi.ts) | `/api` base prefix and authentication/error handling. |
+| [Finance routes](frontend/src/domains/finance/routes.ts) | Existing web route `/fuel-manager`. |
 
 Follow the backend contract and intended workflow, not web quirks such as
 always-visible Admin controls, unconfirmed reset, guessing GPL availability

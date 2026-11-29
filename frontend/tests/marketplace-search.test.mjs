@@ -9,7 +9,7 @@ test('marketplace prices use exact cents and reject invalid thresholds', async (
         server: { middlewareMode: true, hmr: false, ws: false, watch: null },
     })
     try {
-        const { parseMaximumPrice, marketplaceError } = await server.ssrLoadModule('/src/helpers/marketplace.ts')
+        const { parseMaximumPrice, marketplaceError } = await server.ssrLoadModule('/src/domains/integrations/marketplace/helpers.ts')
         for (const [value, expected] of [['0.01', 1], ['99.99', 9999], ['100', 10000], [' 12,50 ', 1250], ['1.5', 150]]) {
             assert.equal(parseMaximumPrice(value), expected, value)
         }
@@ -67,9 +67,9 @@ test('search API preserves marketplace selections, exact thresholds, pause state
     })
     let store, baseApi
     try {
-        ;({ store } = await server.ssrLoadModule('/src/api/store.ts'))
-        ;({ baseApi } = await server.ssrLoadModule('/src/api/baseApi.ts'))
-        const { marketplaceApi: api } = await server.ssrLoadModule('/src/api/marketplaceApi.ts')
+        ;({ store } = await server.ssrLoadModule('/src/app/store.ts'))
+        ;({ baseApi } = await server.ssrLoadModule('/src/shared/api/baseApi.ts'))
+        const { marketplaceApi: api } = await server.ssrLoadModule('/src/domains/integrations/marketplace/api.ts')
         const settle = () => Promise.all(store.dispatch(baseApi.util.getRunningQueriesThunk()))
         const config = await store.dispatch(api.endpoints.getMarketplaceConfiguration.initiate()).unwrap()
         assert.deepEqual(config.marketplaces.filter(m => !m.available).map(m => m.id), ['facebook', 'subito'])

@@ -34,7 +34,7 @@ test('note and folder API requests preserve explicit positions including zero', 
         server: { middlewareMode: true, hmr: false, ws: false, watch: null },
     })
     try {
-        const { notesApi } = await server.ssrLoadModule('/src/api/domains/notes.ts')
+        const { notesApi } = await server.ssrLoadModule('/src/domains/productivity/notes/api.ts')
         assert.deepEqual(await notesApi.listNotesTree(), tree)
         for (const position of [5, 0]) {
             assert.equal((await notesApi.createNoteFolder({ name: 'Folder', position })).position, position)

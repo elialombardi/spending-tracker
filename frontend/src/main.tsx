@@ -1,18 +1,18 @@
 /* eslint-disable react-refresh/only-export-components */
 import { StrictMode, useMemo, useState } from 'react'
 import { Provider } from 'react-redux'
-import { store } from './api/store'
+import { store } from './app/store'
 import { createRoot } from 'react-dom/client'
-import './index.css'
-import App from './App'
+import './app/index.css'
+import App from './app/App'
 import { BrowserRouter } from 'react-router-dom'
-import SnackbarProvider from './components/SnackbarProvider'
+import SnackbarProvider from './shared/ui/SnackbarProvider'
 
 import { ThemeProvider } from '@mui/material/styles'
 import CssBaseline from '@mui/material/CssBaseline'
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider'
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns'
-import { getTheme } from './theme'
+import { getTheme } from './shared/ui/theme'
 
 // avoid fast-refresh warning for files without exports
 export { }

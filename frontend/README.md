@@ -1,4 +1,26 @@
-# React + Vite
+# Spending Tracker frontend
+
+The web app is one React/Vite build served by the gateway. Domain modules
+match the backend service boundaries but do not deploy independently.
+
+```text
+src/
+  main.tsx              browser entry point and providers
+  app/                  authenticated shell, route composition, navigation, Redux store
+  domains/
+    identity/           sign-in/session, users, registered devices
+    finance/            Money reports and Fuel Manager
+    productivity/       Notes, Diary, locations, Tasks, workouts, cognitive training
+    integrations/       Boxing, YouTube, marketplace search
+  shared/               HTTP and RTK Query infrastructure, config, theme, common UI
+```
+
+Add routes to the owning domain's `routes.ts`; the shell combines those
+routes and enforces the existing admin-only flags. Pages stay lazy-loaded.
+Keep feature-specific components, types, and API definitions in their domain.
+The [shared RTK Query base](src/shared/api/baseApi.ts) and single store keep
+cache invalidation and logout behavior consistent. The Identity session API
+is used by the shell, shared HTTP clients, and domains that need role checks.
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
@@ -104,28 +126,29 @@ coordinates, and tags, then save. Verify that the request has a nonempty JSON
 body, the saved values appear in the list and map, and the changes survive a reload.
 If saving fails, the dialog should remain open and show the error.
 
-## Notes folder configuration
+## Notes folders and item types
 
-Use **Add root folder**, **Add child folder**, or **Edit folder** in Notes to
-choose **Buy list**, **Tasks list**, or **Diary**. New and existing folders
-default to Diary; children have independent types. Folder names remain editable
-for all types; ordering is managed through the list's drag controls.
+For mobile implementation, see the [Notes & Lists mobile handoff](../MOBILE_NOTES_HANDOFF.md) for API contracts, item types, and editor behavior.
 
-Buy-list items have a title and Purchased checkbox. Task-list items have a title,
+Folders have no type. A folder can hold diary notes, bookmarks, todos, and buy
+list items at the same time. Choose the type in the item editor, not in the
+folder dialog. Folder and item ordering use the list's drag controls.
+
+Buy list items have a title and Purchased checkbox. Todos have a title,
 optional nullable description, optional clearable end date, and Done checkbox.
 The editor displays a null description as blank and sends `description: null`
-when the field is cleared. Other folder types leave the hidden description
+when the field is cleared. Other item types leave the hidden description
 untouched. Toggle checkboxes
 in the main item list to save immediately, or edit the checkbox in the editor and
 choose **Save item**. Reader accounts cannot edit or toggle items. Diary retains
-the content editor, styling, and preview. Folder assignment remains available in
-all editors. Press Enter in a single-line field to save any item type; Enter in
+the content editor, styling, and preview. Moving an item preserves its type.
+Press Enter in a single-line field to save any item type; Enter in
 Description or diary Content inserts a newline instead. Successful saves close
 the editor; failed saves keep the draft open with an error.
 
 The sidebar contains only folders, including nested folders. Selecting one shows
 only that folder's items in the main section. Select an item to open its editor,
-or choose **New item** / **New note** to create one. **Close editor** returns to
+or choose **New item** to create one. **Close editor** returns to
 the list; selecting another folder closes the editor. Empty folders show an
 empty-state message and still allow adding items.
 Selecting a folder updates the URL (for example, `/notes?folderId=12`).

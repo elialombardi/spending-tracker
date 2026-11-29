@@ -13,7 +13,7 @@ const serverOptions = {
 test('reordering persists unique positions for tied, sparse, and already ordered siblings', async () => {
     const server = await createServer(serverOptions)
     try {
-        const { reorderItems } = await server.ssrLoadModule('/src/components/Notes/utils/noteTreeUtils.ts')
+        const { reorderItems } = await server.ssrLoadModule('/src/domains/productivity/notes/components/utils/noteTreeUtils.ts')
         for (const positions of [[0, 0, 0], [4, 12, 30], [0, 1, 2]]) {
             for (const [id, direction, expected] of [[2, -1, [2, 1, 3]], [2, 1, [1, 3, 2]]]) {
                 const items = positions.map((position, index) => ({ id: index + 1, position }))
@@ -46,7 +46,7 @@ test('reordering persists unique positions for tied, sparse, and already ordered
 test('reordering stops and reports a failed save instead of returning success', async () => {
     const server = await createServer(serverOptions)
     try {
-        const { reorderItems } = await server.ssrLoadModule('/src/components/Notes/utils/noteTreeUtils.ts')
+        const { reorderItems } = await server.ssrLoadModule('/src/domains/productivity/notes/components/utils/noteTreeUtils.ts')
         const calls = []
         await assert.rejects(reorderItems(
             [1, 2, 3].map(id => ({ id, position: 0 })),
@@ -64,7 +64,7 @@ test('reordering stops and reports a failed save instead of returning success', 
 test('drag moves insert at any sibling position without swapping or disturbing the other siblings', async () => {
     const server = await createServer(serverOptions)
     try {
-        const { reorderItems } = await server.ssrLoadModule('/src/components/Notes/utils/noteTreeUtils.ts')
+        const { reorderItems } = await server.ssrLoadModule('/src/domains/productivity/notes/components/utils/noteTreeUtils.ts')
         for (const positions of [[0, 0, 0, 0, 0], [3, 10, 25, 30, 70], [0, 1, 2, 3, 4]]) {
             for (let source = 0; source < positions.length; source++) {
                 for (let target = 0; target < positions.length; target++) {
@@ -98,8 +98,8 @@ test('drag moves insert at any sibling position without swapping or disturbing t
 test('reorder controls respect sibling boundaries, nested folders, permissions and busy state', async () => {
     const server = await createServer(serverOptions)
     try {
-        const { NoteTree } = await server.ssrLoadModule('/src/components/Notes/NoteTree.tsx')
-        const { NoteList } = await server.ssrLoadModule('/src/components/Notes/NoteList.tsx')
+        const { NoteTree } = await server.ssrLoadModule('/src/domains/productivity/notes/components/NoteTree.tsx')
+        const { NoteList } = await server.ssrLoadModule('/src/domains/productivity/notes/components/NoteList.tsx')
         const folder = (id, name) => ({ id, name, position: 0, children: [], notes: [] })
         const tree = [folder(1, 'First'), folder(2, 'Last')]
         tree[0].children = [folder(3, 'Only child')]

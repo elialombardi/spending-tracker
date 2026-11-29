@@ -169,6 +169,8 @@ ensure biometric auth is enabled and the full API has been restarted.
 - [Tasks](MOBILE_TASKS_HANDOFF.md): project/work tasks and the Not sent / Sent
   workflow; distinct from a Notes todo of type `tasks_list`.
 - [Fuel Manager](MOBILE_FUEL_HANDOFF.md): fill-cycle rules, statistics, and history.
+- [Money](MOBILE_MONEY_HANDOFF.md): income-cycle reports, transaction review,
+  merchant rules, Poste Italiane imports, and report exports.
 
 ## Correctness regression checks
 

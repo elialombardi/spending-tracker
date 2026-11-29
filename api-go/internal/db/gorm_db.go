@@ -1,6 +1,7 @@
 package db
 
 import (
+	"errors"
 	"fmt"
 	"log"
 	"os"
@@ -18,9 +19,24 @@ import (
 )
 
 func NewDatabase() (*gorm.DB, error) {
+	db, err := OpenPostgres()
+	if err != nil {
+		return nil, err
+	}
+	if err := migrate(db); err != nil {
+		sqlDB, poolErr := db.DB()
+		if poolErr != nil {
+			return nil, errors.Join(err, poolErr)
+		}
+		return nil, errors.Join(err, sqlDB.Close())
+	}
+	return db, nil
+}
+
+func OpenPostgres() (*gorm.DB, error) {
 	databaseURL := os.Getenv("SPENDING_TRACKER_CONNECTION_STRING")
-	if databaseURL == "" {
-		log.Fatal("SPENDING_TRACKER_CONNECTION_STRING environment variable is not set.")
+	if databaseURL == "" && os.Getenv("PGHOST") == "" {
+		return nil, fmt.Errorf("set SPENDING_TRACKER_CONNECTION_STRING or PGHOST")
 	}
 
 	// Open the connection using GORM and the connection string
@@ -30,8 +46,11 @@ func NewDatabase() (*gorm.DB, error) {
 	}
 
 	log.Println("Connected to PostgreSQL successfully!")
+	return db, nil
+}
 
-	log.Printf("Running AutoMigrate...")
+func migrate(db *gorm.DB) error {
+	log.Println("Running AutoMigrate...")
 	if err := db.AutoMigrate(
 		&user.User{},
 		&reports.Transaction{},
@@ -62,9 +81,8 @@ func NewDatabase() (*gorm.DB, error) {
 		&marketplace.Search{},
 		&marketplace.Match{},
 	); err != nil {
-		return nil, err
+		return fmt.Errorf("migrate PostgreSQL schema: %w", err)
 	}
-	log.Printf("AutoMigrate completed successfully.")
-
-	return db, nil
+	log.Println("AutoMigrate completed successfully.")
+	return nil
 }

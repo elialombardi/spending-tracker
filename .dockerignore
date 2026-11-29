@@ -28,6 +28,8 @@ Thumbs.db
 .dockerignore
 .env
 .env.local
+api-go/.env*
+api-go/__debug_bin*
 frontend/node_modules
 */.git
 Dockerfile

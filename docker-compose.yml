@@ -1,15 +1,142 @@
+x-database-env: &database-env
+  PGHOST: postgres
+  PGDATABASE: ${POSTGRES_DB:-spendingtracker}
+  PGUSER: ${POSTGRES_USER:-spendingtracker_user}
+  PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+  PGSSLMODE: disable
+
+x-auth-env: &auth-env
+  <<: *database-env
+  JWT_SIGNING_KEY: ${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY}
+  JWT_ISSUER: ${JWT_ISSUER:-SpendingTracker.Api}
+  JWT_AUDIENCE: ${JWT_AUDIENCE:-SpendingTracker.Client}
+
+x-healthcheck: &app-healthcheck
+  test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:7004/healthz"]
+  interval: 5s
+  timeout: 3s
+  retries: 12
+
+x-api: &api
+  image: spending-tracker-api:local
+  pull_policy: never
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+  healthcheck: *app-healthcheck
+  restart: unless-stopped
+  stop_grace_period: 65s
+  networks: [edge, data]
+
 services:
   postgres:
-    image: postgres:latest
-    container_name: postgres-spendingtracker
+    image: postgres:18
     environment:
-      POSTGRES_DB: spendingtracker
-      POSTGRES_USER: spendingtracker_user
-      POSTGRES_PASSWORD: SecurePass123!
-    ports:
-      - "5432:5432"
+      POSTGRES_DB: ${POSTGRES_DB:-spendingtracker}
+      POSTGRES_USER: ${POSTGRES_USER:-spendingtracker_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
     volumes:
       - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+    networks: [data]
+
+  migrate:
+    image: spending-tracker-api:local
+    build:
+      context: .
+      target: runtime
+    environment:
+      <<: *database-env
+      APP_SERVICE: migrate
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [data]
+
+  identity:
+    <<: *api
+    environment:
+      <<: *auth-env
+      APP_SERVICE: identity
+      TRUSTED_GATEWAY_IP: ${IDENTITY_GATEWAY_IP:-172.30.94.2}
+      JWT_TOKEN_LIFETIME_MINUTES: ${JWT_TOKEN_LIFETIME_MINUTES:-480}
+      SPENDING_TRACKER_ADMIN_USERNAME: ${SPENDING_TRACKER_ADMIN_USERNAME:-admin}
+      SPENDING_TRACKER_ADMIN_PASSWORD: ${SPENDING_TRACKER_ADMIN_PASSWORD:?Set SPENDING_TRACKER_ADMIN_PASSWORD}
+      SPENDING_TRACKER_WRITER_USERNAME: ${SPENDING_TRACKER_WRITER_USERNAME:-user}
+      SPENDING_TRACKER_WRITER_PASSWORD: ${SPENDING_TRACKER_WRITER_PASSWORD:?Set SPENDING_TRACKER_WRITER_PASSWORD}
+      BIOMETRIC_AUTH_ENABLED: ${BIOMETRIC_AUTH_ENABLED:-false}
+      REDIS_URL: ${REDIS_URL:-}
+    networks: [identity-edge, data]
+
+  finance:
+    <<: *api
+    environment:
+      <<: *auth-env
+      APP_SERVICE: finance
+
+  productivity:
+    <<: *api
+    environment:
+      <<: *auth-env
+      APP_SERVICE: productivity
+      GEOAPIFY_API_KEY: ${GEOAPIFY_API_KEY:-}
+
+  integrations:
+    <<: *api
+    environment:
+      <<: *auth-env
+      APP_SERVICE: integrations
+      APP_ENV: ${APP_ENV:-production}
+      BOXING_SYNC_ENABLED: ${BOXING_SYNC_ENABLED:-false}
+      YOUTUBE_SYNC_ENABLED: ${YOUTUBE_SYNC_ENABLED:-false}
+      SEARCH_SYNC_ENABLED: ${SEARCH_SYNC_ENABLED:-false}
+      PINNACLE_API_KEY: ${PINNACLE_API_KEY:-}
+      PINNACLE_BASE_URL: ${PINNACLE_BASE_URL:-}
+      YOUTUBE_CLIENT_ID: ${YOUTUBE_CLIENT_ID:-}
+      YOUTUBE_CLIENT_SECRET: ${YOUTUBE_CLIENT_SECRET:-}
+      YOUTUBE_REDIRECT_URL: ${YOUTUBE_REDIRECT_URL:-}
+      YOUTUBE_API_KEY: ${YOUTUBE_API_KEY:-}
+      EBAY_CLIENT_ID: ${EBAY_CLIENT_ID:-}
+      EBAY_CLIENT_SECRET: ${EBAY_CLIENT_SECRET:-}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+
+  gateway:
+    build:
+      context: .
+      target: web
+      args:
+        APP_VERSION: ${APP_VERSION:-dev}
+    environment:
+      APP_SERVICE: gateway
+      IDENTITY_URL: http://identity:7004
+      FINANCE_URL: http://finance:7004
+      PRODUCTIVITY_URL: http://productivity:7004
+      INTEGRATIONS_URL: http://integrations:7004
+    ports:
+      - "${APP_BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-7004}:7004"
+    healthcheck: *app-healthcheck
+    restart: unless-stopped
+    stop_grace_period: 35s
+    networks:
+      edge:
+        gw_priority: 1
+      identity-edge:
+        ipv4_address: ${IDENTITY_GATEWAY_IP:-172.30.94.2}
+
+networks:
+  edge:
+  identity-edge:
+    ipam:
+      config:
+        - subnet: ${IDENTITY_EDGE_SUBNET:-172.30.94.0/28}
+  data:
+    internal: true
 
 volumes:
   postgres_data:

@@ -1,5 +1,57 @@
 # Spending Tracker: AI Section Implementation Prompt
 
+## Running the microservices with Docker Compose
+
+Copy `.env.example` to `.env` in the repository root and fill in all four
+values. Use a random JWT signing key of at least 32 bytes and strong, distinct
+passwords. Then run:
+
+```sh
+docker compose up --build --wait
+docker compose ps -a
+```
+
+Open <http://localhost:7004>. The gateway serves the web app, `/api/version`,
+and the existing API paths. Web, mobile, and extension clients can use the same
+base URL as before when deployed at the same address.
+
+| Service | API areas |
+| --- | --- |
+| `identity` | Password and biometric authentication, users |
+| `finance` | Transactions, categories, reports, fuel |
+| `productivity` | Projects, tasks, locations, tags, Geoapify, workouts, notes, diary |
+| `integrations` | Boxing events, YouTube, marketplace searches and their scheduled syncs |
+
+The services run independently from a shared Go image and use the same
+PostgreSQL database. The one-shot `migrate` service updates the existing schema
+before the APIs start; identity seeds the default accounts and manages the
+optional biometric device schema. JWT settings are shared across the four APIs
+so permissions still use the current user record.
+
+For an existing Compose installation, back up PostgreSQL first. Keep the same
+Compose project name and `postgres_data` volume, use the existing PostgreSQL
+credentials and major version (this Compose file is pinned to PostgreSQL 18),
+and supply the existing signing key and seeded-account settings. PostgreSQL does
+not change the password of an initialized database when you change `.env`;
+identity **does** reset the configured admin/writer passwords to the supplied
+values at startup. Do not use `docker compose down -v` if you want to keep data.
+
+Only the gateway publishes a port, bound to localhost by default.
+`APP_BIND_ADDRESS` and `APP_PORT` override the bind address and port; terminate
+HTTPS before exposing it beyond localhost. If the private identity network
+overlaps another network, set `IDENTITY_EDGE_SUBNET` and `IDENTITY_GATEWAY_IP`
+together, choosing an unused subnet and a gateway IP within it.
+
+Biometric auth is opt-in via `BIOMETRIC_AUTH_ENABLED=true` (`REDIS_URL` is
+optional). Scheduled syncs are opt-in in Compose via `BOXING_SYNC_ENABLED`,
+`YOUTUBE_SYNC_ENABLED`, and `SEARCH_SYNC_ENABLED`; set the corresponding
+provider credentials in `.env` before enabling them. Run one integrations
+replica to avoid duplicate schedules. Set any YouTube OAuth redirect URL to the
+public gateway origin rather than the internal integrations hostname.
+
+The standalone backend is still available via `cd api-go && go run .` using
+`SPENDING_TRACKER_CONNECTION_STRING` and the existing application settings.
+
 ## Biometric device authentication
 
 The implementation uses the repository's existing **Fiber v3 / Go 1.26**

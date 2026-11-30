@@ -216,6 +216,12 @@ function UserMenu({
         <MenuItem onClick={() => { navigate('/devices'); handleClose(); }} sx={{ py: 1 }}>
           Registered devices
         </MenuItem>
+        <MenuItem onClick={() => { navigate('/passkeys'); handleClose(); }} sx={{ py: 1 }}>
+          Passkeys
+        </MenuItem>
+        <MenuItem onClick={() => { navigate('/authenticator'); handleClose(); }} sx={{ py: 1 }}>
+          Authenticator MFA
+        </MenuItem>
 
         {/* Admin users button */}
         {isAdminUser && (

@@ -10,6 +10,7 @@ import (
 	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/platform/config"
 	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/services/identity/user"
 	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/services/integrations/boxing_events"
+	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/services/integrations/fantacalcio"
 	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/services/integrations/marketplace"
 	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/services/integrations/telegram"
 	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/services/integrations/youtube"
@@ -56,11 +57,14 @@ func Register(app *fiber.App, database *gorm.DB, authenticate *user.AuthMiddlewa
 		RedirectURL:  os.Getenv("YOUTUBE_REDIRECT_URL"),
 	})
 	market := marketplace.NewService(database, provider, notifier)
+	fantasy := fantacalcio.NewService(database, os.Getenv("FANTACALCIO_API_FOOTBALL_KEY"))
 	boxing_events.NewHandler(boxing).RegisterRoutes(app, authenticate)
 	youtube.NewHandler(video).RegisterRoutes(app, authenticate)
 	marketplace.NewHandler(market).RegisterRoutes(app, authenticate, searchEnabled)
+	telegram.RegisterRoutes(app, authenticate, client)
+	fantasy.RegisterRoutes(app, authenticate)
 
-	var schedules []<-chan struct{}
+	schedules := []<-chan struct{}{fantasy.StartBackgroundSync(ctx)}
 	stopYoutubeCancellation := context.AfterFunc(ctx, video.Cancel)
 	if boxingEnabled {
 		schedules = append(schedules, boxing.StartBackgroundSync(ctx))

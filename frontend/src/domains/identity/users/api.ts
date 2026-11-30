@@ -2,6 +2,9 @@ import { fetchJSON } from '../../../shared/api/client';
 import { endpoints } from './endpoints';
 import type { AuthSession, User, UserCredentials } from '../types';
 
+type CreateUser = UserCredentials & Pick<User, 'role'>;
+type UpdateUser = Partial<CreateUser & Pick<User, 'disabled'>>;
+
 export const usersApi = {
   // Authentication
   login: async (credentials: UserCredentials) => {
@@ -27,16 +30,16 @@ export const usersApi = {
     return fetchJSON<User>(path);
   },
 
-  createUser: async (userData: User) => {
-    return fetchJSON<User>(endpoints.createUser.path, {
+  createUser: async (userData: CreateUser) => {
+    return fetchJSON<{ data: User }>(endpoints.createUser.path, {
       method: 'POST',
       body: JSON.stringify(userData),
     });
   },
 
-  updateUser: async (id: number | string, userData: Partial<User>) => {
+  updateUser: async (id: number | string, userData: UpdateUser) => {
     const path = endpoints.updateUser.path.replace(':id', String(id));
-    return fetchJSON<User>(path, {
+    return fetchJSON<{ data: User }>(path, {
       method: 'PUT',
       body: JSON.stringify(userData),
     });

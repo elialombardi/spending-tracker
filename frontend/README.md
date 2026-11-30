@@ -11,7 +11,7 @@ src/
     identity/           sign-in/session, users, registered devices
     finance/            Money reports and Fuel Manager
     productivity/       Notes, Diary, locations, Tasks, workouts, cognitive training
-    integrations/       Boxing, YouTube, marketplace search
+    integrations/       Boxing, YouTube, marketplace search, Fantacalcio
   shared/               HTTP and RTK Query infrastructure, config, theme, common UI
 ```
 
@@ -21,6 +21,70 @@ Keep feature-specific components, types, and API definitions in their domain.
 The [shared RTK Query base](src/shared/api/baseApi.ts) and single store keep
 cache invalidation and logout behavior consistent. The Identity session API
 is used by the shell, shared HTTP clients, and domains that need role checks.
+
+## Managing user accounts
+
+Administrators can open **Account menu → Manage Users** to create, edit,
+delete, disable, or re-enable accounts. Disabling an account blocks sign-in
+and revokes existing sessions; re-enabling requires a fresh sign-in.
+Changing a username or password also revokes existing sessions.
+Administrators cannot disable, delete, or demote themselves.
+The configured default accounts and passwords are used only to initialize an
+empty installation; restarting the server does not overwrite managed accounts.
+
+## Signing in with a passkey
+
+The Docker Compose deployment defaults to `PASSKEY_ORIGIN=https://piccis.gwjz.uk`.
+For another deployment, set `PASSKEY_ORIGIN` to the exact public HTTPS frontend
+origin, including a non-default port if applicable. Set it to an empty string
+to disable passkeys, or to an origin such as `http://localhost:5173` for local
+development. Passkeys created for one hostname do not work on another.
+
+Sign in with your password first, then open **Account menu → Passkeys → Add
+passkey**. Confirm your password and follow your browser's prompt. On the next
+sign-in, select **Sign in with a passkey**. Password login remains available.
+
+## Authenticator MFA
+
+Open **Account menu → Authenticator MFA**, confirm your password, and scan the
+QR code with Google Authenticator or Microsoft Authenticator. Enter the app's
+six-digit code to finish setup. Save the ten one-time recovery codes somewhere
+safe; the app shows them only once.
+
+After setup, password sign-in requires a fresh authenticator code or an unused
+recovery code. Passkey sign-in does not require a separate code. Adding a new
+passkey or disabling authenticator MFA requires your password and a code when
+MFA is enabled.
+
+The backend encrypts authenticator secrets with a key derived from
+`MFA_ENCRYPTION_KEY` (at least 32 bytes), falling back to `JWT_SIGNING_KEY` if
+it is at least 32 bytes. Keep the chosen key stable across restarts and
+replicas. Use a separate `MFA_ENCRYPTION_KEY` before enrollment if you expect
+to rotate the JWT signing key.
+
+## Testing Telegram notifications
+
+Admins can open **More tools → Telegram test** to send a single test message
+to the chat configured by `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` on the
+backend. The page shows whether Telegram accepted the message; check the
+configured chat to confirm that it arrived.
+
+## Fantacalcio
+
+Open **More tools → Fantacalcio**. Create a tournament, invite other app
+accounts, and add any AI teams before starting the auction. The rules page
+explains the scoring and the JSON formats for importing players and ratings.
+AI moves are copy/paste only and require no AI credentials.
+
+Automatic scoring is optional. Set `FANTACALCIO_API_FOOTBALL_KEY` on the
+backend (the `app` service in Docker Compose). The key must cover the selected
+Serie A season and fixture player ratings. Import the player catalog with
+matching API-Football IDs and turn on API-Football ratings in the tournament.
+On startup and every 24 hours the backend checks
+unscored rounds past their lineup deadline, waiting for all ten fixtures and
+ratings. Missing data, cancelled fixtures, provider errors, and later rating
+corrections can be handled by the organizer's manual round import. Without a
+key, manual imports publish results immediately after the deadline.
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 

@@ -7,8 +7,10 @@ import {
   Box,
   TextField,
   FormControl,
+  FormControlLabel,
   InputLabel,
   Select,
+  Switch,
   MenuItem,
   Button,
 } from '@mui/material';
@@ -19,10 +21,13 @@ const UserFormDialog = ({
   onSubmit,
   formData,
   onFormChange,
+  onDisabledChange,
+  editingSelf,
   isEditing,
   loading,
 }) => {
-  const isFormValid = formData.username && (!isEditing || formData.password !== undefined);
+  const isFormValid = formData.username.trim().length >= 3 &&
+    ((isEditing && !formData.password) || formData.password.length >= 6);
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
@@ -38,7 +43,6 @@ const UserFormDialog = ({
             onChange={onFormChange}
             fullWidth
             required
-            disabled={isEditing}
             autoFocus
           />
           {!isEditing && (
@@ -65,18 +69,27 @@ const UserFormDialog = ({
             />
           )}
           <FormControl fullWidth>
-            <InputLabel>Role</InputLabel>
+            <InputLabel id="manage-user-role">Role</InputLabel>
             <Select
               name="role"
               value={formData.role}
               onChange={onFormChange}
               label="Role"
+              labelId="manage-user-role"
+              disabled={editingSelf}
             >
               <MenuItem value="Admin">Admin</MenuItem>
               <MenuItem value="Writer">Writer</MenuItem>
               <MenuItem value="Reader">Reader</MenuItem>
             </Select>
           </FormControl>
+          {isEditing && (
+            <FormControlLabel
+              label="Disable account"
+              control={<Switch checked={formData.disabled} disabled={editingSelf}
+                onChange={(_, checked) => onDisabledChange(checked)} />}
+            />
+          )}
         </Box>
       </DialogContent>
       <DialogActions>

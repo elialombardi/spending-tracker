@@ -1,8 +1,11 @@
 package user
 
 import (
+	"errors"
+	"log"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/go-playground/validator/v10"
 	"github.com/gofiber/fiber/v3"
@@ -10,9 +13,15 @@ import (
 
 // UserHandler handles user HTTP requests
 type UserHandler struct {
-	userService UserService
-	authService AuthService
-	validator   *validator.Validate
+	userService  UserService
+	authService  AuthService
+	validator    *validator.Validate
+	secondFactor SecondFactor
+}
+
+func (h *UserHandler) WithSecondFactor(secondFactor SecondFactor) *UserHandler {
+	h.secondFactor = secondFactor
+	return h
 }
 
 // NewUserHandler creates a new user handler
@@ -42,15 +51,21 @@ func (h *UserHandler) Login(c fiber.Ctx) error {
 	}
 
 	// Authenticate user
-	user, err := h.userService.Authenticate(req.Username, req.Password)
+	account, err := h.userService.Authenticate(req.Username, req.Password)
 	if err != nil {
 		return c.Status(http.StatusUnauthorized).JSON(fiber.Map{
 			"error": "Invalid credentials",
 		})
 	}
+	c.Set(fiber.HeaderCacheControl, "no-store")
+	if h.secondFactor != nil {
+		if err := h.secondFactor.VerifyPasswordSecondFactor(c.Context(), account, req.Code); err != nil {
+			return RespondSecondFactorError(c, err, fiber.StatusUnauthorized)
+		}
+	}
 
 	// Generate token
-	tokenResponse, err := h.authService.GenerateToken(user)
+	tokenResponse, err := h.authService.GenerateToken(account)
 	if err != nil {
 		return c.Status(http.StatusInternalServerError).JSON(fiber.Map{
 			"error": "Failed to generate token",
@@ -70,6 +85,7 @@ func (h *UserHandler) CreateUser(c fiber.Ctx) error {
 		})
 	}
 
+	req.Username = strings.TrimSpace(req.Username)
 	// Validate request
 	if err := h.validator.Struct(&req); err != nil {
 		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
@@ -79,9 +95,7 @@ func (h *UserHandler) CreateUser(c fiber.Ctx) error {
 
 	user, err := h.userService.Create(&req)
 	if err != nil {
-		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
-			"error": err.Error(),
-		})
+		return respondManagementError(c, err)
 	}
 
 	return c.Status(http.StatusCreated).JSON(fiber.Map{
@@ -177,6 +191,12 @@ func (h *UserHandler) UpdateUser(c fiber.Ctx) error {
 		})
 	}
 
+	if req.Username != "" {
+		req.Username = strings.TrimSpace(req.Username)
+		if req.Username == "" {
+			return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "Username cannot be blank"})
+		}
+	}
 	// Validate request
 	if err := h.validator.Struct(&req); err != nil {
 		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
@@ -184,11 +204,10 @@ func (h *UserHandler) UpdateUser(c fiber.Ctx) error {
 		})
 	}
 
-	user, err := h.userService.Update(uint(id), &req)
+	actorID, _ := c.Locals(UserIDKey).(uint)
+	user, err := h.userService.Update(actorID, uint(id), &req)
 	if err != nil {
-		return c.Status(http.StatusBadRequest).JSON(fiber.Map{
-			"error": err.Error(),
-		})
+		return respondManagementError(c, err)
 	}
 
 	return c.Status(http.StatusOK).JSON(fiber.Map{
@@ -206,13 +225,26 @@ func (h *UserHandler) DeleteUser(c fiber.Ctx) error {
 		})
 	}
 
-	if err := h.userService.Delete(uint(id)); err != nil {
-		return c.Status(http.StatusNotFound).JSON(fiber.Map{
-			"error": err.Error(),
-		})
+	actorID, _ := c.Locals(UserIDKey).(uint)
+	if err := h.userService.Delete(actorID, uint(id)); err != nil {
+		return respondManagementError(c, err)
 	}
 
 	return c.Status(http.StatusOK).JSON(fiber.Map{
 		"message": "User deleted successfully",
 	})
+}
+
+func respondManagementError(c fiber.Ctx, err error) error {
+	switch {
+	case errors.Is(err, errSelfManagement), errors.Is(err, errAdminRequired):
+		return c.Status(http.StatusForbidden).JSON(fiber.Map{"error": err.Error()})
+	case errors.Is(err, errUserNotFound):
+		return c.Status(http.StatusNotFound).JSON(fiber.Map{"error": err.Error()})
+	case errors.Is(err, errUsernameTaken), errors.Is(err, errPasswordHash):
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
+	default:
+		log.Printf("Manage users: %v", err)
+		return c.Status(http.StatusInternalServerError).JSON(fiber.Map{"error": "Unable to update user accounts"})
+	}
 }

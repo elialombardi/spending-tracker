@@ -79,7 +79,7 @@ func apiOwner(path string) upstreamService {
 		return finance
 	case "projects", "tasks", "locations", "tags", "geoapify", "sessions", "workouts", "note-folders", "notes", "diary":
 		return productivity
-	case "boxing-events", "youtube", "marketplace-searches":
+	case "boxing-events", "youtube", "marketplace-searches", "fantacalcio", "telegram":
 		return integrations
 	}
 	return ""

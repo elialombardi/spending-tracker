@@ -8,6 +8,7 @@ import (
 
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 // UserService defines the user service interface
@@ -16,8 +17,8 @@ type UserService interface {
 	GetByID(id uint) (*UserResponse, error)
 	GetByUsername(username string) (*UserResponse, error)
 	GetAll(page, limit int) ([]UserResponse, int64, error)
-	Update(id uint, updateReq *UpdateUserRequest) (*UserResponse, error)
-	Delete(id uint) error
+	Update(actorID, id uint, updateReq *UpdateUserRequest) (*UserResponse, error)
+	Delete(actorID, id uint) error
 	Authenticate(username, password string) (*User, error)
 	SeedDefaultUsers() error
 }
@@ -38,8 +39,8 @@ func NewUserService(database *gorm.DB) UserService {
 func (s *userService) Create(userReq *CreateUserRequest) (*UserResponse, error) {
 	// Check if username already exists
 	var existingUser User
-	if err := s.db.Where("username = ?", userReq.Username).First(&existingUser).Error; err == nil {
-		return nil, errors.New("username already exists")
+	if err := s.db.Unscoped().Where("LOWER(username) = LOWER(?)", userReq.Username).First(&existingUser).Error; err == nil {
+		return nil, errUsernameTaken
 	} else if !errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, err
 	}
@@ -47,19 +48,20 @@ func (s *userService) Create(userReq *CreateUserRequest) (*UserResponse, error) 
 	// Hash password
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(userReq.Password), bcrypt.DefaultCost)
 	if err != nil {
-		return nil, errors.New("failed to hash password")
+		return nil, errPasswordHash
 	}
 
 	// Create user
 	user := &User{
-		Username: userReq.Username,
-		Password: string(hashedPassword),
-		Role:     userReq.Role,
+		Username:       userReq.Username,
+		Password:       string(hashedPassword),
+		Role:           userReq.Role,
+		SessionVersion: 1,
 	}
 
 	// Set default role if not provided
 	if user.Role == "" {
-		user.Role = "user"
+		user.Role = "Writer"
 	}
 
 	if err := s.db.Create(user).Error; err != nil {
@@ -132,23 +134,63 @@ func (s *userService) GetAll(page, limit int) ([]UserResponse, int64, error) {
 }
 
 // Update updates a user
-func (s *userService) Update(id uint, updateReq *UpdateUserRequest) (*UserResponse, error) {
-	var user User
-	if err := s.db.First(&user, id).Error; err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, errors.New("user not found")
-		}
-		return nil, err
+func (s *userService) Update(actorID, id uint, updateReq *UpdateUserRequest) (*UserResponse, error) {
+	if actorID == id && ((updateReq.Disabled != nil && *updateReq.Disabled) || (updateReq.Role != "" && updateReq.Role != AdminRole)) {
+		return nil, errSelfManagement
 	}
+	var response *UserResponse
+	err := s.withAdminAccounts(actorID, id, func(tx *gorm.DB, account User) error {
+		var err error
+		response, err = updateAccount(tx, account, updateReq)
+		return err
+	})
+	return response, err
+}
 
+var (
+	errSelfManagement = errors.New("you cannot disable, delete, or remove administrator access from your own account")
+	errAdminRequired  = errors.New("an active administrator account is required")
+	errUserNotFound   = errors.New("user not found")
+	errUsernameTaken  = errors.New("username already taken")
+	errPasswordHash   = errors.New("password exceeds the supported length")
+)
+
+func (s *userService) withAdminAccounts(actorID, id uint, change func(*gorm.DB, User) error) error {
+	return s.db.Transaction(func(tx *gorm.DB) error {
+		var accounts []User
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
+			Where("id IN ?", []uint{actorID, id}).Order("id").Find(&accounts).Error; err != nil {
+			return err
+		}
+		var target User
+		authorized := false
+		for _, account := range accounts {
+			if account.ID == actorID {
+				authorized = !account.Disabled && account.Role == AdminRole
+			}
+			if account.ID == id {
+				target = account
+			}
+		}
+		if !authorized {
+			return errAdminRequired
+		}
+		if target.ID == 0 {
+			return errUserNotFound
+		}
+		return change(tx, target)
+	})
+}
+
+func updateAccount(db *gorm.DB, user User, updateReq *UpdateUserRequest) (*UserResponse, error) {
 	// Prepare update data
 	updateData := make(map[string]interface{})
 
 	if updateReq.Username != "" && updateReq.Username != user.Username {
 		// Check if new username is already taken
 		var existingUser User
-		if err := s.db.Where("username = ? AND id != ?", updateReq.Username, id).First(&existingUser).Error; err == nil {
-			return nil, errors.New("username already taken")
+		if err := db.Unscoped().Where("LOWER(username) = LOWER(?) AND id != ?", updateReq.Username, user.ID).First(&existingUser).Error; err == nil {
+			return nil, errUsernameTaken
 		} else if !errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, err
 		}
@@ -158,7 +200,7 @@ func (s *userService) Update(id uint, updateReq *UpdateUserRequest) (*UserRespon
 	if updateReq.Password != "" {
 		hashedPassword, err := bcrypt.GenerateFromPassword([]byte(updateReq.Password), bcrypt.DefaultCost)
 		if err != nil {
-			return nil, errors.New("failed to hash password")
+			return nil, errPasswordHash
 		}
 		updateData["password"] = string(hashedPassword)
 	}
@@ -166,16 +208,22 @@ func (s *userService) Update(id uint, updateReq *UpdateUserRequest) (*UserRespon
 	if updateReq.Role != "" && updateReq.Role != user.Role {
 		updateData["role"] = updateReq.Role
 	}
+	if updateReq.Disabled != nil && *updateReq.Disabled != user.Disabled {
+		updateData["disabled"] = *updateReq.Disabled
+	}
+	if updateData["disabled"] == true || updateData["username"] != nil || updateData["password"] != nil {
+		updateData["session_version"] = user.SessionVersion + 1
+	}
 
 	// Perform update
 	if len(updateData) > 0 {
-		if err := s.db.Model(&user).Updates(updateData).Error; err != nil {
+		if err := db.Model(&user).Updates(updateData).Error; err != nil {
 			return nil, err
 		}
 	}
 
 	// Refresh user data
-	if err := s.db.First(&user, id).Error; err != nil {
+	if err := db.First(&user, user.ID).Error; err != nil {
 		return nil, err
 	}
 
@@ -184,15 +232,13 @@ func (s *userService) Update(id uint, updateReq *UpdateUserRequest) (*UserRespon
 }
 
 // Delete deletes a user (soft delete)
-func (s *userService) Delete(id uint) error {
-	result := s.db.Delete(&User{}, id)
-	if result.Error != nil {
-		return result.Error
+func (s *userService) Delete(actorID, id uint) error {
+	if actorID == id {
+		return errSelfManagement
 	}
-	if result.RowsAffected == 0 {
-		return errors.New("user not found")
-	}
-	return nil
+	return s.withAdminAccounts(actorID, id, func(tx *gorm.DB, account User) error {
+		return tx.Delete(&account).Error
+	})
 }
 
 func (s *userService) Authenticate(username, password string) (*User, error) {
@@ -204,14 +250,14 @@ func (s *userService) Authenticate(username, password string) (*User, error) {
 		return nil, err
 	}
 
-	if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(password)); err != nil {
+	if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(password)); err != nil || user.Disabled {
 		return nil, errors.New("invalid credentials")
 	}
 
 	return &user, nil
 }
 
-// SeedDefaultUsers creates default admin and writer users if they don't exist
+// SeedDefaultUsers initializes an empty installation without overwriting managed accounts.
 func (s *userService) SeedDefaultUsers() error {
 	defaultUsers := []struct {
 		Username string
@@ -230,45 +276,26 @@ func (s *userService) SeedDefaultUsers() error {
 		},
 	}
 
-	for _, defaultUser := range defaultUsers {
-		// Check if user exists
-		var existingUser User
-		err := s.db.Where("LOWER(username) = ?", strings.ToLower(defaultUser.Username)).First(&existingUser).Error
-		if err == nil {
-			// User exists, update password if needed
-			if err := bcrypt.CompareHashAndPassword([]byte(existingUser.Password), []byte(defaultUser.Password)); err != nil {
-				// Password doesn't match, update it
-				hashedPassword, err := bcrypt.GenerateFromPassword([]byte(defaultUser.Password), bcrypt.DefaultCost)
-				if err != nil {
-					return fmt.Errorf("failed to hash password for %s: %w", defaultUser.Username, err)
-				}
-				if err := s.db.Model(&existingUser).Update("password", string(hashedPassword)).Error; err != nil {
-					return fmt.Errorf("failed to update password for %s: %w", defaultUser.Username, err)
-				}
-			}
-			continue
-		} else if !errors.Is(err, gorm.ErrRecordNotFound) {
+	return s.db.Transaction(func(tx *gorm.DB) error {
+		var count int64
+		if err := tx.Unscoped().Model(&User{}).Count(&count).Error; err != nil {
 			return err
 		}
-
-		// Create user
-		hashedPassword, err := bcrypt.GenerateFromPassword([]byte(defaultUser.Password), bcrypt.DefaultCost)
-		if err != nil {
-			return fmt.Errorf("failed to hash password for %s: %w", defaultUser.Username, err)
+		if count != 0 {
+			return nil
 		}
-
-		user := &User{
-			Username: defaultUser.Username,
-			Password: string(hashedPassword),
-			Role:     defaultUser.Role,
+		for _, defaultUser := range defaultUsers {
+			hashedPassword, err := bcrypt.GenerateFromPassword([]byte(defaultUser.Password), bcrypt.DefaultCost)
+			if err != nil {
+				return fmt.Errorf("failed to hash password for %s: %w", defaultUser.Username, err)
+			}
+			account := &User{Username: defaultUser.Username, Password: string(hashedPassword), Role: defaultUser.Role, SessionVersion: 1}
+			if err := tx.Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "username"}}, DoNothing: true}).Create(account).Error; err != nil {
+				return fmt.Errorf("failed to create default user %s: %w", defaultUser.Username, err)
+			}
 		}
-
-		if err := s.db.Create(user).Error; err != nil {
-			return fmt.Errorf("failed to create default user %s: %w", defaultUser.Username, err)
-		}
-	}
-
-	return nil
+		return nil
+	})
 }
 
 // Helper functions

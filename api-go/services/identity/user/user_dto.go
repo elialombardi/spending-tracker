@@ -16,12 +16,14 @@ type UpdateUserRequest struct {
 	Username string `json:"username,omitempty" validate:"omitempty,min=3,max=100"`
 	Password string `json:"password,omitempty" validate:"omitempty,min=6"`
 	Role     string `json:"role,omitempty" validate:"omitempty,oneof=Admin Writer Reader"`
+	Disabled *bool  `json:"disabled,omitempty"`
 }
 
 // LoginRequest represents the login request
 type LoginRequest struct {
 	Username string `json:"username" validate:"required"`
 	Password string `json:"password" validate:"required"`
+	Code     string `json:"code" validate:"max=64"`
 }
 
 // AuthTokenResponse represents the authentication token response
@@ -35,20 +37,24 @@ type AuthTokenResponse struct {
 
 // UserResponse represents the response structure for user data
 type UserResponse struct {
-	ID        uint      `json:"id"`
-	Username  string    `json:"username"`
-	Role      string    `json:"role"`
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
+	ID             uint      `json:"id"`
+	Username       string    `json:"username"`
+	Role           string    `json:"role"`
+	Disabled       bool      `json:"disabled"`
+	SessionVersion uint      `json:"-"`
+	CreatedAt      time.Time `json:"created_at"`
+	UpdatedAt      time.Time `json:"updated_at"`
 }
 
 // ToResponse converts User to UserResponse
 func (u *User) ToResponse() UserResponse {
 	return UserResponse{
-		ID:        u.ID,
-		Username:  u.Username,
-		Role:      u.Role,
-		CreatedAt: u.CreatedAt,
-		UpdatedAt: u.UpdatedAt,
+		ID:             u.ID,
+		Username:       u.Username,
+		Role:           u.Role,
+		Disabled:       u.Disabled,
+		SessionVersion: u.SessionVersion,
+		CreatedAt:      u.CreatedAt,
+		UpdatedAt:      u.UpdatedAt,
 	}
 }

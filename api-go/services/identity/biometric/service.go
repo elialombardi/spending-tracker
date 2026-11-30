@@ -140,7 +140,10 @@ func (s *Service) Verify(ctx context.Context, id, signature string) (*Verificati
 		return nil, fmt.Errorf("resolve device user: %w", err)
 	}
 	// Existing API tokens use the username as sub; preserve that contract.
-	token, err := s.tokens.Issue(account.Username, id)
+	if account.Disabled {
+		return nil, ErrUnauthorized
+	}
+	token, err := s.tokens.Issue(account, id)
 	if err != nil {
 		return nil, fmt.Errorf("issue biometric token: %w", err)
 	}

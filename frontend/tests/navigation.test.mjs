@@ -21,15 +21,37 @@ test('domain routes preserve deep links and admin-only access', async () => {
 
         assert.equal(match(reader, '/').props.to, '/map')
         assert.equal(match(admin, '/').props.to, '/tasks')
-        for (const path of ['/tasks', '/users', '/dashboard', '/fuel-manager', '/admin/tags']) {
+        for (const path of ['/tasks', '/users', '/dashboard', '/fuel-manager', '/admin/tags', '/telegram-test']) {
             assert.equal(match(writer, path), undefined, path)
             assert.ok(match(admin, path), path)
         }
-        for (const path of ['/map', '/cognitive', '/workout', '/notes?folderId=12', '/diary', '/boxing-events', '/youtube-manager', '/search', '/devices']) {
+        for (const path of ['/map', '/cognitive', '/workout', '/notes?folderId=12', '/diary', '/boxing-events', '/youtube-manager', '/search', '/devices', '/passkeys', '/authenticator', '/fantacalcio', '/fantacalcio/42', '/fantacalcio/rules']) {
             assert.ok(match(reader, path), path)
         }
         assert.equal(match(reader, '/notes?folderId=12').props.canWrite, false)
         assert.equal(match(writer, '/notes?folderId=12').props.canWrite, true)
+        const { default: Rules } = await server.ssrLoadModule('/src/domains/integrations/fantacalcio/RulesPage.tsx')
+        const rules = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(Rules)))
+        assert.match(rules, /Fantacalcio rules/)
+        assert.match(rules, /Below 66 points: 0 goals/)
+    } finally {
+        await server.close()
+    }
+})
+
+test('AI replies only apply to the requested lot or round', async () => {
+    const server = await createServer({
+        configFile: false,
+        optimizeDeps: { noDiscovery: true },
+        server: { middlewareMode: true, hmr: false, ws: false, watch: null },
+    })
+    try {
+        const { aiAction } = await server.ssrLoadModule('/src/domains/integrations/fantacalcio/game.ts')
+        const bid = { kind: 'bid', lot: { player: 12, bid: 5 } }
+        assert.deepEqual(aiAction('```json\n{"player":12,"bid":6}\n```', bid, 2), { kind: 'bid', player: 12, bid: 6, team: 2 })
+        assert.equal(aiAction('{"player":12,"bid":0}', bid, 2), null)
+        assert.throws(() => aiAction('{"player":13,"bid":6}', bid, 2), /current lot or round/)
+        assert.throws(() => aiAction('{"round":3,"starters":["12"],"bench":[]}', { kind: 'lineup', round: { number: 3 } }, 2), /JSON format/)
     } finally {
         await server.close()
     }
@@ -67,7 +89,7 @@ test('sidebar prioritizes the main tools and collapses secondary navigation', as
 
         const reader = render(false, '/map')
         assert.deepEqual([...reader.matchAll(/<a [^>]*href="([^"]+)"/g)].map(match => match[1]), [
-            '/map', '/search', '/cognitive', '/workout',
+            '/map', '/search', '/fantacalcio', '/cognitive', '/workout',
         ])
         assert.match(reader, /<a (?=[^>]*aria-current="page")(?=[^>]*href="\/map")[^>]*>/)
     } finally {

@@ -34,6 +34,7 @@ const UserTable = ({
   onRowsPerPageChange,
   onEdit,
   onDelete,
+  currentUsername,
 }) => {
   const getRoleColor = (role) => {
     switch (role) {
@@ -65,7 +66,7 @@ const UserTable = ({
         <Table>
           <TableBody>
             <TableRow>
-              <TableCell colSpan={6} align="center" sx={{ py: 4 }}>
+              <TableCell colSpan={7} align="center" sx={{ py: 4 }}>
                 <CircularProgress />
               </TableCell>
             </TableRow>
@@ -81,7 +82,7 @@ const UserTable = ({
         <Table>
           <TableBody>
             <TableRow>
-              <TableCell colSpan={6} align="center" sx={{ py: 4 }}>
+              <TableCell colSpan={7} align="center" sx={{ py: 4 }}>
                 <Typography color="textSecondary">
                   No users found
                 </Typography>
@@ -102,6 +103,7 @@ const UserTable = ({
               <TableCell>ID</TableCell>
               <TableCell>Username</TableCell>
               <TableCell>Role</TableCell>
+              <TableCell>Status</TableCell>
               <TableCell>Created At</TableCell>
               <TableCell>Updated At</TableCell>
               <TableCell align="right">Actions</TableCell>
@@ -128,6 +130,9 @@ const UserTable = ({
                   />
                 </TableCell>
                 <TableCell>
+                  <Chip size="small" label={user.disabled ? 'Disabled' : 'Active'} color={user.disabled ? 'warning' : 'success'} />
+                </TableCell>
+                <TableCell>
                   {new Date(user.created_at).toLocaleDateString()}
                 </TableCell>
                 <TableCell>
@@ -139,19 +144,23 @@ const UserTable = ({
                       color="primary"
                       onClick={() => onEdit(user)}
                       size="small"
+                      aria-label={`Edit ${user.username}`}
                     >
                       <EditIcon />
                     </IconButton>
                   </Tooltip>
-                  <Tooltip title="Delete">
-                    <IconButton
-                      color="error"
-                      onClick={() => onDelete(user)}
-                      size="small"
-                      disabled={user.role === 'Admin'}
-                    >
-                      <DeleteIcon />
-                    </IconButton>
+                  <Tooltip title={user.username === currentUsername ? 'You cannot delete your own account' : 'Delete'}>
+                    <span>
+                      <IconButton
+                        color="error"
+                        onClick={() => onDelete(user)}
+                        size="small"
+                        disabled={user.username === currentUsername}
+                        aria-label={`Delete ${user.username}`}
+                      >
+                        <DeleteIcon />
+                      </IconButton>
+                    </span>
                   </Tooltip>
                 </TableCell>
               </TableRow>

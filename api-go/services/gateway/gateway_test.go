@@ -48,10 +48,13 @@ func TestGatewayForwardsDomainRequests(t *testing.T) {
 		role           upstreamService
 	}{
 		{http.MethodPost, "/api/auth/login", identity},
+		{http.MethodPost, "/api/auth/mfa/confirm", identity},
 		{http.MethodPost, "/api/v1/auth/challenge", identity},
 		{http.MethodPost, "/api/transactions/imports/poste-italiane?dryRun=true", finance},
 		{http.MethodPatch, "/api/tags/a%2Fb?include=x%2By", productivity},
 		{http.MethodGet, "/api/youtube/oauth/callback?code=a%2Bb", integrations},
+		{http.MethodPost, "/api/fantacalcio/42/actions", integrations},
+		{http.MethodPost, "/api/telegram/test", integrations},
 		{http.MethodGet, "/api/reports-unknown", ""},
 		{http.MethodGet, "/api/v1/auth-other", ""},
 	} {
@@ -90,7 +93,7 @@ func TestGatewayCoversServiceRoutes(t *testing.T) {
 	for _, key := range []string{"BOXING_SYNC_ENABLED", "YOUTUBE_SYNC_ENABLED", "SEARCH_SYNC_ENABLED"} {
 		t.Setenv(key, "false")
 	}
-	for _, key := range []string{"EBAY_CLIENT_ID", "EBAY_CLIENT_SECRET", "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID"} {
+	for _, key := range []string{"EBAY_CLIENT_ID", "EBAY_CLIENT_SECRET", "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID", "FANTACALCIO_API_FOOTBALL_KEY"} {
 		t.Setenv(key, "")
 	}
 	middleware := user.NewAuthMiddleware(nil)

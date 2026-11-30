@@ -16,22 +16,11 @@ func (h *UserHandler) SetupRoutes(app *fiber.App, authMiddleware *AuthMiddleware
 	}
 
 	// User routes
-	userRoutes := api.Group("/users", authMiddleware.Authenticate)
+	userRoutes := api.Group("/users", authMiddleware.Authenticate, authMiddleware.Authorize(AdminRole))
 	{
-		// Admin only routes
-		adminRoutes := userRoutes.Group("/", authMiddleware.Authorize("Admin"))
-		{
-			adminRoutes.Post("/", h.CreateUser)
-			adminRoutes.Delete("/:id", h.DeleteUser)
-		}
-
-		// Admin and Writer routes
-		writeRoutes := userRoutes.Group("/", authMiddleware.Authorize("Admin", "Writer"))
-		{
-			writeRoutes.Put("/:id", h.UpdateUser)
-		}
-
-		// All authenticated users can read
+		userRoutes.Post("/", h.CreateUser)
+		userRoutes.Put("/:id", h.UpdateUser)
+		userRoutes.Delete("/:id", h.DeleteUser)
 		userRoutes.Get("/", h.GetAllUsers)
 		userRoutes.Get("/:id", h.GetUser)
 		userRoutes.Get("/username/:username", h.GetUserByUsername)

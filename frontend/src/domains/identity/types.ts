@@ -13,9 +13,10 @@ export interface UserCredentials {
 }
 
 export interface User {
-  id?: number;
+  id: number;
   username: string;
   role: UserRole;
-  password?: string;
-  active?: boolean;
+  disabled: boolean;
+  created_at: string;
+  updated_at: string;
 }

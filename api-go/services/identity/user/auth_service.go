@@ -15,6 +15,17 @@ type AuthService interface {
 	ValidateToken(tokenString string) (*User, error)
 }
 
+type SessionClaims struct {
+	AccountID      uint `json:"account_id,omitempty"`
+	SessionVersion uint `json:"session_version,omitempty"`
+	jwt.RegisteredClaims
+}
+
+func (u *UserResponse) AcceptsSession(claims SessionClaims) bool {
+	return !u.Disabled && u.SessionVersion == claims.SessionVersion &&
+		(claims.AccountID == 0 || u.ID == claims.AccountID)
+}
+
 type authService struct {
 	jwtKey            []byte
 	jwtIssuer         string
@@ -58,10 +69,13 @@ func NewAuthService(userService UserService) AuthService {
 
 // GenerateToken generates a JWT token for a user
 func (s *authService) GenerateToken(user *User) (*AuthTokenResponse, error) {
+	if user.Disabled {
+		return nil, errors.New("account disabled")
+	}
 	now := time.Now().UTC()
 	expiresAt := now.Add(time.Duration(s.tokenLifetimeMins) * time.Minute)
 
-	claims := jwt.RegisteredClaims{
+	claims := SessionClaims{AccountID: user.ID, SessionVersion: user.SessionVersion, RegisteredClaims: jwt.RegisteredClaims{
 		Subject:   user.Username,
 		Issuer:    s.jwtIssuer,
 		Audience:  jwt.ClaimStrings{s.jwtAudience},
@@ -69,7 +83,7 @@ func (s *authService) GenerateToken(user *User) (*AuthTokenResponse, error) {
 		NotBefore: jwt.NewNumericDate(now),
 		IssuedAt:  jwt.NewNumericDate(now),
 		ID:        strconv.FormatInt(now.UnixNano(), 10),
-	}
+	}}
 
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
 	signed, err := token.SignedString(s.jwtKey)
@@ -88,7 +102,7 @@ func (s *authService) GenerateToken(user *User) (*AuthTokenResponse, error) {
 
 // ValidateToken validates a JWT token and returns the user
 func (s *authService) ValidateToken(tokenString string) (*User, error) {
-	claims := &jwt.RegisteredClaims{}
+	claims := &SessionClaims{}
 	parsed, err := jwt.ParseWithClaims(
 		tokenString,
 		claims,
@@ -110,6 +124,9 @@ func (s *authService) ValidateToken(tokenString string) (*User, error) {
 	user, err := s.userService.GetByUsername(claims.Subject)
 	if err != nil {
 		return nil, errors.New("user not found")
+	}
+	if !user.AcceptsSession(*claims) {
+		return nil, errors.New("account disabled or session revoked")
 	}
 
 	// Convert to full user model (we need the password for potential operations)

@@ -6,8 +6,11 @@ import (
 
 	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/services/finance/fuel"
 	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/services/finance/reports"
+	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/services/identity/mfa"
+	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/services/identity/passkey"
 	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/services/identity/user"
 	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/services/integrations/boxing_events"
+	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/services/integrations/fantacalcio"
 	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/services/integrations/marketplace"
 	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/services/integrations/youtube"
 	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/services/productivity/diary"
@@ -22,6 +25,9 @@ func Run(db *gorm.DB) error {
 	log.Println("Running AutoMigrate...")
 	if err := db.AutoMigrate(
 		&user.User{},
+		&mfa.State{},
+		&passkey.Credential{},
+		&passkey.Ceremony{},
 		&reports.Transaction{},
 		&reports.CategoryRule{},
 		&reports.CycleIncomeCategory{},
@@ -49,6 +55,8 @@ func Run(db *gorm.DB) error {
 		&youtube.OAuthToken{},
 		&marketplace.Search{},
 		&marketplace.Match{},
+		&fantacalcio.Tournament{},
+		&fantacalcio.Member{},
 	); err != nil {
 		return fmt.Errorf("migrate PostgreSQL schema: %w", err)
 	}

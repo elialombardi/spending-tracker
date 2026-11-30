@@ -14,6 +14,7 @@ import (
 	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/platform/config"
 	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/platform/postgres"
 	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/services/identity"
+	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/services/identity/mfa"
 	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/services/identity/user"
 	"github.com/gofiber/fiber/v3"
 )
@@ -42,7 +43,11 @@ func run(logger *slog.Logger) (runErr error) {
 	users := user.NewUserService(database)
 	app := fiber.New(fiber.Config{BodyLimit: 8192})
 	passwordAuth := user.NewAuthService(users)
-	app.Post("/api/auth/login", user.NewUserHandler(users, passwordAuth).Login)
+	factors, err := mfa.FromEnvironment(database)
+	if err != nil {
+		return err
+	}
+	app.Post("/api/auth/login", user.NewUserHandler(users, passwordAuth).WithSecondFactor(factors).Login)
 	closeChallenges, err := identity.RegisterBiometric(app, database, users, logger)
 	if err != nil {
 		return err

@@ -9,10 +9,16 @@ import UserFormDialog from './UserFormDialog';
 import UserDeleteDialog from './UserDeleteDialog';
 import UserSnackbar from './UserSnackbar';
 import type { User } from '../../types';
+import { useAuthSession } from '../../session/auth';
+
+const emptyForm = { username: '', password: '', role: 'Writer', disabled: false } satisfies {
+  username: string; password: string; role: User['role']; disabled: boolean;
+};
 
 const UserManagement = () => {
+  const { session } = useAuthSession();
   // State
-  const [users, setUsers] = useState([]);
+  const [users, setUsers] = useState<User[]>([]);
   const [totalUsers, setTotalUsers] = useState(0);
   const [loading, setLoading] = useState(false);
   const [page, setPage] = useState(0);
@@ -21,20 +27,17 @@ const UserManagement = () => {
   const [roleFilter, setRoleFilter] = useState('all');
   
   // Dialog states
-  const [formDialog, setFormDialog] = useState({
+  const [formDialog, setFormDialog] = useState<{ open: boolean; isEditing: boolean; user: User | null }>({
     open: false,
     isEditing: false,
     user: null,
   });
-  const [deleteDialog, setDeleteDialog] = useState({
+  const [deleteDialog, setDeleteDialog] = useState<{ open: boolean; user: User | null }>({
     open: false,
     user: null,
   });
-  const [formData, setFormData] = useState<Pick<User, 'username' | 'password' | 'role'>>({
-    username: '',
-    password: '',
-    role: 'Writer',
-  });
+  const [formData, setFormData] = useState<{ username: string; password: string; role: User['role']; disabled: boolean }>(emptyForm);
+  const isEditingSelf = !!formDialog.user && formDialog.user.username === session?.username;
   
   // Snackbar state
   const [snackbar, setSnackbar] = useState({
@@ -125,35 +128,28 @@ const UserManagement = () => {
   }), [users, totalUsers]);
 
   // Dialog handlers
-  const handleOpenFormDialog = useCallback((user = null) => {
+  const handleOpenFormDialog = useCallback((user: User | null = null) => {
     if (user) {
       setFormDialog({ open: true, isEditing: true, user });
       setFormData({
         username: user.username,
         password: '',
         role: user.role,
+        disabled: user.disabled,
       });
     } else {
       setFormDialog({ open: true, isEditing: false, user: null });
-      setFormData({
-        username: '',
-        password: '',
-        role: 'Writer',
-      });
+      setFormData(emptyForm);
     }
   }, []);
 
   const handleCloseFormDialog = useCallback(() => {
     setFormDialog({ open: false, isEditing: false, user: null });
-    setFormData({
-      username: '',
-      password: '',
-      role: 'Writer',
-    });
+    setFormData(emptyForm);
     setFormLoading(false);
   }, []);
 
-  const handleOpenDeleteDialog = useCallback((user) => {
+  const handleOpenDeleteDialog = useCallback((user: User) => {
     setDeleteDialog({ open: true, user });
   }, []);
 
@@ -171,14 +167,20 @@ const UserManagement = () => {
     }));
   }, []);
 
+  const handleDisabledChange = useCallback((disabled: boolean) => {
+    setFormData(prev => ({ ...prev, disabled }));
+  }, []);
+
   const handleFormSubmit = useCallback(async () => {
     setFormLoading(true);
+    const { username, password, role, disabled } = formData;
     try {
       if (formDialog.isEditing && formDialog.user) {
-        await usersApi.updateUser(formDialog.user.id, formData);
+        const statusChanged = disabled !== formDialog.user.disabled;
+        await usersApi.updateUser(formDialog.user.id, { username: username.trim(), password, role, ...(statusChanged ? { disabled } : {}) });
         showSnackbar('User updated successfully');
       } else {
-        await usersApi.createUser(formData);
+        await usersApi.createUser({ username: username.trim(), password, role });
         showSnackbar('User created successfully');
       }
       handleCloseFormDialog();
@@ -199,14 +201,18 @@ const UserManagement = () => {
       await usersApi.deleteUser(deleteDialog.user.id);
       showSnackbar('User deleted successfully');
       handleCloseDeleteDialog();
-      await fetchUsers();
+      if (page > 0 && totalUsers - 1 <= page * rowsPerPage) {
+        setPage(page - 1);
+      } else {
+        await fetchUsers();
+      }
     } catch (error) {
-      showSnackbar('Failed to delete user', 'error');
+      showSnackbar(error instanceof Error ? error.message : 'Failed to delete user', 'error');
       console.error('Error deleting user:', error);
     } finally {
       setDeleteLoading(false);
     }
-  }, [deleteDialog.user, showSnackbar, handleCloseDeleteDialog, fetchUsers]);
+  }, [deleteDialog.user, showSnackbar, handleCloseDeleteDialog, fetchUsers, page, totalUsers, rowsPerPage]);
 
   // Pagination handlers
   const handlePageChange = useCallback((event, newPage) => {
@@ -265,6 +271,7 @@ const UserManagement = () => {
         onRowsPerPageChange={handleRowsPerPageChange}
         onEdit={handleOpenFormDialog}
         onDelete={handleOpenDeleteDialog}
+        currentUsername={session?.username}
       />
 
       {/* Dialogs */}
@@ -274,6 +281,8 @@ const UserManagement = () => {
         onSubmit={handleFormSubmit}
         formData={formData}
         onFormChange={handleFormChange}
+        onDisabledChange={handleDisabledChange}
+        editingSelf={isEditingSelf}
         isEditing={formDialog.isEditing}
         loading={formLoading}
       />

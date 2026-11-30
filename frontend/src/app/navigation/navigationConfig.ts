@@ -10,6 +10,8 @@ import {
   LocalGasStation,
   PlayArrowRounded,
   Search,
+  SportsSoccer,
+  NotificationsOutlined,
 } from "@mui/icons-material";
 import { NavSection } from "./types";
 
@@ -29,6 +31,8 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { path: "/map", label: "Map", icon: Home },
       { path: "/search", label: "Marketplace search", icon: Search },
+      { path: "/fantacalcio", label: "Fantacalcio", icon: SportsSoccer },
+      { path: "/telegram-test", label: "Telegram test", icon: NotificationsOutlined, roles: ["Admin"] },
       { path: "/cognitive", label: "Cognitive Training", icon: Psychology },
       { path: "/workout", label: "Workout", icon: FitnessCenter },
       { path: "/diary", label: "Diary", icon: CalendarToday, roles: ["Admin"] },

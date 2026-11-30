@@ -30,7 +30,7 @@ func TestJWTRegistrationMiddleware(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	biometricToken, err := tokens.Issue("alice", "device")
+	biometricToken, err := tokens.Issue(&user.UserResponse{ID: 42, Username: "alice"}, "device")
 	if err != nil {
 		t.Fatal(err)
 	}

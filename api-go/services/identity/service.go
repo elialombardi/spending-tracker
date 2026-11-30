@@ -6,6 +6,8 @@ import (
 
 	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/platform/config"
 	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/services/identity/biometric"
+	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/services/identity/mfa"
+	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/services/identity/passkey"
 	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/services/identity/user"
 	"github.com/gofiber/fiber/v3"
 	"gorm.io/gorm"
@@ -19,7 +21,15 @@ func Register(app *fiber.App, database *gorm.DB, users user.UserService, passwor
 	if err := users.SeedDefaultUsers(); err != nil {
 		return nil, err
 	}
-	user.NewUserHandler(users, passwordAuth).SetupRoutes(app, authenticate)
+	factors, err := mfa.FromEnvironment(database)
+	if err != nil {
+		return nil, err
+	}
+	user.NewUserHandler(users, passwordAuth).WithSecondFactor(factors).SetupRoutes(app, authenticate)
+	factors.RegisterRoutes(app, users, authenticate)
+	if err := passkey.Register(app, database, users, passwordAuth, authenticate, os.Getenv("PASSKEY_ORIGIN"), factors); err != nil {
+		return nil, err
+	}
 	if !biometricEnabled {
 		return func() error { return nil }, nil
 	}

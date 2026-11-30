@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { API_BASE, DEV_AUTH_PASSWORD, DEV_AUTH_USERNAME, isDevelopmentEnv } from '../../../shared/config'
 import type { ApiError } from '../../../shared/api/types'
 import type { AuthSession, UserCredentials } from '../types'
+import { passkeyError, signInWithPasskey } from '../passkeys/browser'
 
 const STORAGE_KEY = 'spending-tracker.auth-session'
 const listeners = new Set<() => void>()
@@ -147,15 +148,24 @@ export function logout(message = '', manual = true) {
     })
 }
 
-async function requestToken({ username, password }: UserCredentials) {
+async function requestToken({ username, password, code }: UserCredentials & { code?: string }) {
     const response = await fetch(`${API_BASE}/api/auth/login`, {
-        body: JSON.stringify({ username, password }),
+        body: JSON.stringify({ username, password, code }),
         headers: {
             Accept: 'application/json',
             'Content-Type': 'application/json',
         },
         method: 'POST',
     })
+
+    if (response.status === 401 || response.status === 429) {
+        const contentType = response.headers.get('content-type')
+        const result: { code?: string; message?: string } | null = contentType?.includes('application/json')
+            ? await response.json() : null
+        if (result?.code === 'MFA_REQUIRED' || result?.code === 'MFA_INVALID' || result?.code === 'MFA_RATE_LIMITED') {
+            throw createAuthError(result.message || 'Enter a valid authenticator or recovery code.', result.code, response.status)
+        }
+    }
 
     if (response.status === 401) {
         throw createAuthError('Invalid username or password.', 'AUTH_INVALID', 401)
@@ -168,7 +178,7 @@ async function requestToken({ username, password }: UserCredentials) {
     return response.json()
 }
 
-export async function login(credentials) {
+export async function login(credentials: UserCredentials & { code?: string }) {
     updateAuthState({ message: '', status: 'authenticating' })
 
     try {
@@ -181,6 +191,16 @@ export async function login(credentials) {
             status: 'anonymous',
         })
         throw error
+    }
+
+}
+
+export async function loginWithPasskey() {
+    updateAuthState({ message: '', status: 'authenticating' })
+    try {
+        setAuthenticatedSession(await signInWithPasskey())
+    } catch (error) {
+        updateAuthState({ message: passkeyError(error), session: null, status: 'anonymous' })
     }
 }
 

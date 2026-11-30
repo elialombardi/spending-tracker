@@ -94,7 +94,7 @@ func TestVerifyChallenge(t *testing.T) {
 	db := testDatabase(t)
 	users := user.NewUserService(db)
 	tokens := testTokens(t)
-	for _, scenario := range []string{"success", "wrong key", "malformed signature", "expired", "rotated key", "unknown device"} {
+	for _, scenario := range []string{"success", "disabled account", "wrong key", "malformed signature", "expired", "rotated key", "unknown device"} {
 		t.Run(scenario, func(t *testing.T) {
 			key, public := testKey(t)
 			store := NewMemoryChallengeStore()
@@ -121,6 +121,15 @@ func TestVerifyChallenge(t *testing.T) {
 				sig = "not-base64!"
 			case "expired":
 				now = expires
+			case "disabled account":
+				if err := db.Model(&user.User{}).Where("id = ?", 1).Update("disabled", true).Error; err != nil {
+					t.Fatal(err)
+				}
+				t.Cleanup(func() {
+					if err := db.Model(&user.User{}).Where("id = ?", 1).Update("disabled", false).Error; err != nil {
+						t.Error(err)
+					}
+				})
 			case "rotated key":
 				_, rotated := testKey(t)
 				if _, err := service.Register(ctx, Device{DeviceID: id, UserID: 1, PublicKeyPEM: rotated}); err != nil {

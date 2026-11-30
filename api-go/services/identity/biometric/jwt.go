@@ -5,6 +5,7 @@ import (
 	"os"
 	"time"
 
+	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/services/identity/user"
 	"github.com/golang-jwt/jwt/v5"
 )
 
@@ -12,7 +13,7 @@ const TokenLifetime = 15 * time.Minute
 
 type TokenClaims struct {
 	DeviceID string `json:"device_id"`
-	jwt.RegisteredClaims
+	user.SessionClaims
 }
 
 type JWT struct {
@@ -40,14 +41,14 @@ func JWTFromEnvironment() (*JWT, error) {
 	return NewJWT([]byte(os.Getenv("JWT_SIGNING_KEY")), issuer, audience)
 }
 
-func (j *JWT) Issue(subject, deviceID string) (string, error) {
+func (j *JWT) Issue(account *user.UserResponse, deviceID string) (string, error) {
 	now := time.Now().UTC()
 	claims := TokenClaims{
 		DeviceID: deviceID,
-		RegisteredClaims: jwt.RegisteredClaims{
-			Subject: subject, Issuer: j.issuer, Audience: jwt.ClaimStrings{j.audience},
+		SessionClaims: user.SessionClaims{AccountID: account.ID, SessionVersion: account.SessionVersion, RegisteredClaims: jwt.RegisteredClaims{
+			Subject: account.Username, Issuer: j.issuer, Audience: jwt.ClaimStrings{j.audience},
 			IssuedAt: jwt.NewNumericDate(now), ExpiresAt: jwt.NewNumericDate(now.Add(TokenLifetime)),
-		},
+		}},
 	}
 	return jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(j.key)
 }

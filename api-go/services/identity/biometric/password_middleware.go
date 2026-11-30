@@ -23,6 +23,9 @@ func RequirePasswordToken(tokens *JWT, users user.UserService) fiber.Handler {
 			slog.Error("registration user lookup failed", "error", err)
 			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": "authentication failed"})
 		}
+		if !account.AcceptsSession(claims.SessionClaims) {
+			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": "authentication failed"})
+		}
 		c.Locals(user.UserIDKey, account.ID)
 		return c.Next()
 	}

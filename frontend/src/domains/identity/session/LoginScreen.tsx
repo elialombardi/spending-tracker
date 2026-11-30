@@ -12,6 +12,8 @@ import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import Visibility from '@mui/icons-material/Visibility'
 import VisibilityOff from '@mui/icons-material/VisibilityOff'
+import { usePasskeyAvailability } from '../passkeys/browser'
+import { clearAuthMessage, loginWithPasskey } from './auth'
 
 const appVersion = import.meta.env.VITE_APP_VERSION
 
@@ -19,10 +21,21 @@ export default function LoginScreen({ errorMessage, isBusy, isDevelopment, onSub
     const [username, setUsername] = useState('')
     const [password, setPassword] = useState('')
     const [showPassword, setShowPassword] = useState(false)
+    const [requiresCode, setRequiresCode] = useState(false)
+    const [code, setCode] = useState('')
+    const passkeys = usePasskeyAvailability()
 
     async function handleSubmit(event) {
         event.preventDefault()
-        await onSubmit({ password, username })
+        try {
+            await onSubmit({ password, username, code: requiresCode ? code : undefined })
+        } catch (error) {
+            if (error instanceof Error && 'code' in error &&
+                (error.code === 'MFA_REQUIRED' || error.code === 'MFA_INVALID' || error.code === 'MFA_RATE_LIMITED')) {
+                setRequiresCode(true)
+                setCode('')
+            }
+        }
     }
 
     return (
@@ -46,7 +59,7 @@ export default function LoginScreen({ errorMessage, isBusy, isDevelopment, onSub
                         </Box>
                     </Box>
 
-                    {errorMessage ? <Alert severity="error">{errorMessage}</Alert> : null}
+                    {errorMessage ? <Alert severity={errorMessage === 'Enter an authenticator or recovery code.' ? 'info' : 'error'}>{errorMessage}</Alert> : null}
 
                     {isDevelopment && isBusy ? (
                         <Alert icon={<CircularProgress color="inherit" size={18} />} severity="info">
@@ -61,6 +74,7 @@ export default function LoginScreen({ errorMessage, isBusy, isDevelopment, onSub
                                 label="Username"
                                 onChange={(event) => setUsername(event.target.value)}
                                 required
+                                disabled={requiresCode || isBusy}
                                 value={username}
                                 fullWidth
                                 slotProps={{
@@ -74,6 +88,7 @@ export default function LoginScreen({ errorMessage, isBusy, isDevelopment, onSub
                                 label="Password"
                                 onChange={(event) => setPassword(event.target.value)}
                                 required
+                                disabled={requiresCode || isBusy}
                                 type={showPassword ? 'text' : 'password'}
                                 value={password}
                                 fullWidth
@@ -96,12 +111,28 @@ export default function LoginScreen({ errorMessage, isBusy, isDevelopment, onSub
                                     }
                                 }}
                             />
+                            {requiresCode && (
+                                <TextField autoFocus required autoComplete="one-time-code" label="Authenticator or recovery code"
+                                    value={code} onChange={event => setCode(event.target.value)} disabled={isBusy}
+                                    slotProps={{ htmlInput: { maxLength: 64 } }} />
+                            )}
 
                             <Button disabled={isBusy} type="submit" variant="contained" size="large">
-                                {isBusy ? 'Signing in…' : 'Sign in'}
+                                {isBusy ? 'Signing in…' : requiresCode ? 'Verify and sign in' : 'Sign in'}
                             </Button>
+                            {requiresCode && <Button disabled={isBusy} onClick={() => {
+                                clearAuthMessage()
+                                setRequiresCode(false)
+                                setCode('')
+                                setPassword('')
+                            }}>Back to password sign-in</Button>}
                         </Stack>
                     </Box>
+                    {passkeys === 'ready' && (
+                        <Button disabled={isBusy} onClick={() => void loginWithPasskey()} variant="outlined" size="large">
+                            Sign in with a passkey
+                        </Button>
+                    )}
                 </Stack>
                 <Box sx={{ mt: 1, textAlign: 'right' }}>
                     <Typography variant="caption" color="text.secondary">Version {appVersion}</Typography>

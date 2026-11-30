@@ -43,7 +43,7 @@ function App({ themeName, setThemeName }) {
   return (
     <Box sx={{ ml: { md: sidebarCollapsed ? 0 : `${SIDEBAR_WIDTH}px` }, minWidth: 0 }}>
       <Container maxWidth="lg" sx={{ py: { xs: 1, sm: 2 }, px: { xs: 1, sm: 3 } }}>
-        <NavBar canWrite={canModify} onLogout={() => logout()} session={session} themeName={themeName} setThemeName={setThemeName} sidebarCollapsed={sidebarCollapsed} onToggleSidebar={toggleSidebar} />
+        <NavBar onLogout={() => logout()} session={session} themeName={themeName} setThemeName={setThemeName} sidebarCollapsed={sidebarCollapsed} onToggleSidebar={toggleSidebar} />
         <Suspense fallback={<Box sx={{ p: 3 }}>Loading…</Box>}>
           <AppRoutes canWrite={canModify} isAdmin={isAdminUser} />
         </Suspense>

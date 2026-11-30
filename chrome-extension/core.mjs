@@ -1,4 +1,4 @@
-export function bookmarkURL(value) {
+function parsePageURL(value) {
   const trimmed = value.trim();
   if (!/^https?:\/\//i.test(trimmed) || /[\s\\]/u.test(trimmed) || /%(?![\da-f]{2})/iu.test(trimmed)) {
     throw new Error('Enter a complete HTTP or HTTPS page URL without credentials or spaces.');
@@ -12,12 +12,15 @@ export function bookmarkURL(value) {
   if (!url.hostname || url.username || url.password) {
     throw new Error('Page URLs must have a hostname and cannot contain credentials.');
   }
-  return trimmed;
+  return { trimmed, url };
+}
+
+export function bookmarkURL(value) {
+  return parsePageURL(value).trimmed;
 }
 
 function baseURL(value, label) {
-  const normalized = bookmarkURL(value);
-  const url = new URL(normalized);
+  const { url } = parsePageURL(value);
   if (url.search || url.hash) {
     throw new Error(`${label} cannot include a query string or fragment.`);
   }
@@ -42,8 +45,17 @@ export function isSessionActive(session, now = Date.now()) {
     && typeof session.expires_at === 'string' && Date.parse(session.expires_at) > now;
 }
 
+function hasWriteRole(session) {
+  return session.role === 'Writer' || session.role === 'Admin';
+}
+
 export function canWrite(session) {
-  return isSessionActive(session) && (session.role === 'Writer' || session.role === 'Admin');
+  return isSessionActive(session) && hasWriteRole(session);
+}
+
+function sessionToken(session) {
+  if (!isSessionActive(session)) throw new APIError('Your session expired. Sign in again.', 401);
+  return session.access_token;
 }
 
 export function bookmarkFolders(tree) {
@@ -138,14 +150,13 @@ export function createAPI(apiBase, fetchRequest = fetch) {
       };
     },
     async listFolders(session) {
-      if (!isSessionActive(session)) throw new APIError('Your session expired. Sign in again.', 401);
-      return bookmarkFolders(await request('/api/note-folders/tree', { token: session.access_token }));
+      return bookmarkFolders(await request('/api/note-folders/tree', { token: sessionToken(session) }));
     },
     async saveBookmark(session, draft, folders) {
-      if (!isSessionActive(session)) throw new APIError('Your session expired. Sign in again.', 401);
-      if (!canWrite(session)) throw new APIError('Saving bookmarks requires a Writer or Admin account.', 403);
+      const token = sessionToken(session);
+      if (!hasWriteRole(session)) throw new APIError('Saving bookmarks requires a Writer or Admin account.', 403);
       const payload = bookmarkPayload(draft, folders);
-      const note = await request('/api/notes', { token: session.access_token, method: 'POST', body: payload });
+      const note = await request('/api/notes', { token, method: 'POST', body: payload });
       if (!Number.isSafeInteger(note?.id) || note.id <= 0) {
         throw new Error('The API did not confirm the saved bookmark. Check the app before trying again.');
       }

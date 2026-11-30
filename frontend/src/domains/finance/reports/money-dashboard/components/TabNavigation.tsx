@@ -1,7 +1,6 @@
 import Tabs from '@mui/material/Tabs'
 import Tab from '@mui/material/Tab'
 import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
 import Badge from '@mui/material/Badge'
 import { DASHBOARD_TABS } from '../lib/constants'
 

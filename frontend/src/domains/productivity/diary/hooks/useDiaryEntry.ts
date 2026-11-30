@@ -49,11 +49,9 @@ export const useDiaryEntry = (selectedDate: Date) => {
   return {
     content,
     setContent,
-    entry,
     isLoading,
     loadError,
     handleSave,
     refetch,
-    dateStr,
   };
 };

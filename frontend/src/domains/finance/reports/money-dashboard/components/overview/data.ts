@@ -231,10 +231,6 @@ function getEndOfWeek(date) {
     return weekDate
 }
 
-function getDaySpanInclusive(startDate, endDate) {
-    return Math.max(1, getDayDifference(startDate, endDate) + 1)
-}
-
 function clampDate(currentDate, startDate, endDate) {
     if (currentDate < startDate) {
         return startDate
@@ -432,13 +428,6 @@ export function getWeeklyBudgetAllocation(cycleTotalIncome, cycleStart, cycleEnd
     const weeksInCycle = buildPeriodWeeks(cycleStartDate, cycleEndDate, effectiveDate).length
 
     return weeksInCycle === 0 ? 0 : cycleTotalIncome / weeksInCycle
-
-    // const daysRemainingInCycle = getDaySpanInclusive(effectiveDate, cycleEndDate)
-    // const daysRemainingInWeek = getDaySpanInclusive(effectiveDate, getEndOfWeek(effectiveDate))
-
-    // return daysRemainingInCycle === 0
-    //     ? cycleTotalIncome
-    //     : (cycleTotalIncome * daysRemainingInWeek) / daysRemainingInCycle
 }
 
 export function buildCurrentCycleTrendData({ currentCycleReport, currentCycleTransactions }) {

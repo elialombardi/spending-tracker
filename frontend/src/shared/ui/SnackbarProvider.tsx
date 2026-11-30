@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useState } from 'react'
+import React, { createContext, useCallback, useState } from 'react'
 import { Snackbar, Alert, AlertColor } from '@mui/material'
 
 type SnackbarContextType = {

@@ -1,6 +1,4 @@
 import Box from '@mui/material/Box';
-import Paper from '@mui/material/Paper';
-import Typography from '@mui/material/Typography';
 import DashboardRoot from './DashboardRoot';
 
 function DashboardPage() {

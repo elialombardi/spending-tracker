@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react'
+import { useState, useMemo } from 'react'
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from 'recharts'
 import { formatCycleOptionLabel, formatMoney, formatPercent } from '../lib/formatters'
 import { dashboardChartColors } from '../../chartColors'
@@ -8,19 +8,12 @@ const LEGEND_COLORS = dashboardChartColors
 export default function ComparisonPieCard({ report, pieSegments, isSelected }) {
     const [showOther, setShowOther] = useState(false)
 
-    const { topCategories, otherCategories, otherColor } = useMemo(() => {
+    const otherCategories = useMemo(() => {
         const visible = (report.categories || []).filter((c) => c.totalSpent > 0)
-        const top = visible.slice(0, 5).map((category, index) => ({
+        return visible.slice(5).map((category, index) => ({
             ...category,
-            color: LEGEND_COLORS[index % LEGEND_COLORS.length],
+            color: LEGEND_COLORS[(5 + index) % LEGEND_COLORS.length],
         }))
-        const others = visible.slice(5).map((category, index) => ({
-            ...category,
-            color: LEGEND_COLORS[(top.length + index) % LEGEND_COLORS.length],
-        }))
-        const otherColor = LEGEND_COLORS[top.length % LEGEND_COLORS.length]
-
-        return { topCategories: top, otherCategories: others, otherColor }
     }, [report])
 
     function handlePieClick(data) {

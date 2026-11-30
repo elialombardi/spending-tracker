@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
-import DashboardApp from './legacy/App';
+import MoneyDashboard from './money-dashboard/MoneyDashboard';
 import { alpha, ThemeProvider, CssBaseline, GlobalStyles } from '@mui/material';
 import { getTheme } from '../../../shared/ui/theme';
 
@@ -254,7 +254,7 @@ function DashboardRoot() {
                         '.hero-text, .section-note': { color: theme.palette.text.secondary },
                     })}
                 />
-                <DashboardApp />
+                <MoneyDashboard />
             </ThemeProvider>,
         );
 

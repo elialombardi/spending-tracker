@@ -58,7 +58,7 @@ func (s *workoutService) CreateSession(req *CreateSessionRequest) (*SessionRespo
 
 func (s *workoutService) GetSessionByID(id uint) (*SessionResponse, error) {
 	var session Session
-	if err := s.db.Preload("Timers").First(&session, id).Error; err != nil {
+	if err := preloadSessionTimers(s.db).First(&session, id).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, errors.New("session not found")
 		}
@@ -68,42 +68,12 @@ func (s *workoutService) GetSessionByID(id uint) (*SessionResponse, error) {
 }
 
 func (s *workoutService) ListSessions(query *PaginationQuery) (*PaginatedResponse[SessionResponse], error) {
-	var sessions []Session
-	var total int64
-
-	dbQuery := s.db.Model(&Session{})
-	if query.Search != "" {
-		dbQuery = dbQuery.Where("name LIKE ?", "%"+query.Search+"%")
-	}
-
-	dbQuery.Count(&total)
-
-	offset := (query.Page - 1) * query.Limit
-	if err := dbQuery.Preload("Timers").Offset(offset).Limit(query.Limit).Find(&sessions).Error; err != nil {
-		return nil, err
-	}
-
-	responses := make([]SessionResponse, len(sessions))
-	for i, sess := range sessions {
-		responses[i] = *mapSessionToResponse(&sess)
-	}
-
-	totalPages := int((total + int64(query.Limit) - 1) / int64(query.Limit))
-
-	return &PaginatedResponse[SessionResponse]{
-		Data: responses,
-		Meta: PaginatedMeta{
-			TotalItems: total,
-			TotalPages: totalPages,
-			Page:       query.Page,
-			Limit:      query.Limit,
-		},
-	}, nil
+	return listPage(s.db, query, preloadSessionTimers, mapSessionToResponse)
 }
 
 func (s *workoutService) UpdateSession(id uint, req *UpdateSessionRequest) (*SessionResponse, error) {
 	var session Session
-	if err := s.db.Preload("Timers").First(&session, id).Error; err != nil {
+	if err := preloadSessionTimers(s.db).First(&session, id).Error; err != nil {
 		return nil, errors.New("session not found")
 	}
 
@@ -185,9 +155,7 @@ func (s *workoutService) CreateWorkout(req *CreateWorkoutRequest) (*WorkoutRespo
 
 func (s *workoutService) GetWorkoutByID(id uint) (*WorkoutResponse, error) {
 	var workout Workout
-	if err := s.db.Preload("Sessions", func(db *gorm.DB) *gorm.DB {
-		return db.Order(`"workout_sessions"."order" ASC`)
-	}).Preload("Sessions.Session").Preload("Sessions.Session.Timers").First(&workout, id).Error; err != nil {
+	if err := preloadWorkoutSessions(s.db).First(&workout, id).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, errors.New("workout not found")
 		}
@@ -198,42 +166,7 @@ func (s *workoutService) GetWorkoutByID(id uint) (*WorkoutResponse, error) {
 }
 
 func (s *workoutService) ListWorkouts(query *PaginationQuery) (*PaginatedResponse[WorkoutResponse], error) {
-	var workouts []Workout
-	var total int64
-
-	dbQuery := s.db.Model(&Workout{})
-	if query.Search != "" {
-		dbQuery = dbQuery.Where("name LIKE ?", "%"+query.Search+"%")
-	}
-
-	dbQuery.Count(&total)
-
-	offset := (query.Page - 1) * query.Limit
-	err := dbQuery.Preload("Sessions", func(db *gorm.DB) *gorm.DB {
-		return db.Order(`"workout_sessions"."order" ASC`)
-	}).Preload("Sessions.Session").Preload("Sessions.Session.Timers").
-		Offset(offset).Limit(query.Limit).Find(&workouts).Error
-
-	if err != nil {
-		return nil, err
-	}
-
-	responses := make([]WorkoutResponse, len(workouts))
-	for i, w := range workouts {
-		responses[i] = *mapWorkoutToResponse(&w)
-	}
-
-	totalPages := int((total + int64(query.Limit) - 1) / int64(query.Limit))
-
-	return &PaginatedResponse[WorkoutResponse]{
-		Data: responses,
-		Meta: PaginatedMeta{
-			TotalItems: total,
-			TotalPages: totalPages,
-			Page:       query.Page,
-			Limit:      query.Limit,
-		},
-	}, nil
+	return listPage(s.db, query, preloadWorkoutSessions, mapWorkoutToResponse)
 }
 
 func (s *workoutService) UpdateWorkout(id uint, req *UpdateWorkoutRequest) (*WorkoutResponse, error) {
@@ -289,7 +222,52 @@ func (s *workoutService) DeleteWorkout(id uint) error {
 	return nil
 }
 
-// --- Helper Functions ---
+func preloadSessionTimers(db *gorm.DB) *gorm.DB {
+	return db.Preload("Timers")
+}
+
+func preloadWorkoutSessions(db *gorm.DB) *gorm.DB {
+	return db.Preload("Sessions", func(db *gorm.DB) *gorm.DB {
+		return db.Order(`"workout_sessions"."order" ASC`)
+	}).Preload("Sessions.Session").Preload("Sessions.Session.Timers")
+}
+
+func listPage[Model, Response any](
+	db *gorm.DB,
+	query *PaginationQuery,
+	preload func(*gorm.DB) *gorm.DB,
+	toResponse func(*Model) *Response,
+) (*PaginatedResponse[Response], error) {
+	filtered := db.Model(new(Model))
+	if query.Search != "" {
+		filtered = filtered.Where("name LIKE ?", "%"+query.Search+"%")
+	}
+
+	var total int64
+	if err := filtered.Count(&total).Error; err != nil {
+		return nil, err
+	}
+
+	var rows []Model
+	offset := (query.Page - 1) * query.Limit
+	if err := preload(filtered).Offset(offset).Limit(query.Limit).Find(&rows).Error; err != nil {
+		return nil, err
+	}
+
+	responses := make([]Response, len(rows))
+	for i := range rows {
+		responses[i] = *toResponse(&rows[i])
+	}
+	return &PaginatedResponse[Response]{
+		Data: responses,
+		Meta: PaginatedMeta{
+			TotalItems: total,
+			TotalPages: int((total + int64(query.Limit) - 1) / int64(query.Limit)),
+			Page:       query.Page,
+			Limit:      query.Limit,
+		},
+	}, nil
+}
 
 func mapSessionToResponse(s *Session) *SessionResponse {
 	timers := make([]TimerResponse, len(s.Timers))

@@ -13,7 +13,6 @@ import { getNavigationSections } from './navigationConfig';
 import type { AuthSession } from '../../domains/identity/types';
 
 interface NavBarProps {
-    canWrite: boolean;
     onLogout: () => void;
     session: AuthSession | null;
     themeName: string;
@@ -22,7 +21,7 @@ interface NavBarProps {
     onToggleSidebar: () => void;
 }
 
-function NavBar({ canWrite, onLogout, session, themeName, setThemeName, sidebarCollapsed, onToggleSidebar }: NavBarProps) {
+function NavBar({ onLogout, session, themeName, setThemeName, sidebarCollapsed, onToggleSidebar }: NavBarProps) {
     const location = useLocation();
     const theme = useTheme();
     const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
@@ -39,7 +38,6 @@ function NavBar({ canWrite, onLogout, session, themeName, setThemeName, sidebarC
         <UserMenu
             session={session}
             onLogout={onLogout}
-            canWrite={canWrite}
             isAdminUser={isAdminUser}
             themeName={themeName}
             setThemeName={setThemeName}

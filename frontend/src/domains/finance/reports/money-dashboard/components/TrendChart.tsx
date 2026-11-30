@@ -1,4 +1,3 @@
-import React from 'react'
 import { ResponsiveContainer, BarChart, Bar, CartesianGrid, XAxis, YAxis, Tooltip, Cell } from 'recharts'
 import { formatMoney, formatDate } from '../lib/formatters'
 import { dashboardStatusColors } from '../../chartColors'

@@ -17,7 +17,6 @@ const THEMES = ['light', 'dark', 'solarized', 'auto'] as const;
 interface UserMenuProps {
   session: AuthSession | null;
   onLogout: () => void;
-  canWrite: boolean;
   isAdminUser: boolean;
   themeName: string;
   setThemeName: (theme: string) => void;
@@ -26,7 +25,6 @@ interface UserMenuProps {
 function UserMenu({
   session,
   onLogout,
-  canWrite,
   isAdminUser,
   themeName,
   setThemeName
@@ -41,10 +39,6 @@ function UserMenu({
 
   const handleClose = () => {
     setAnchorEl(null);
-  };
-
-  const handleThemeChange = (event: any) => {
-    setThemeName(event.target.value);
   };
 
   const handleNavigateToUsers = () => {
@@ -198,7 +192,7 @@ function UserMenu({
           <FormControl fullWidth size="small">
             <Select
               value={themeName}
-              onChange={handleThemeChange}
+              onChange={(event) => setThemeName(event.target.value)}
               onClick={(e) => e.stopPropagation()}
               size="small"
               sx={{

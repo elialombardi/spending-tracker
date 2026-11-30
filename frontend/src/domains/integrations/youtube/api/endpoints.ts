@@ -5,8 +5,6 @@ import type {
     Tag,
     CreateTagRequest,
     UpdateTagRequest,
-    AddTagsRequest,
-    RemoveTagsRequest,
     SyncStatus
 } from './types';
 

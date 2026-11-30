@@ -2,7 +2,7 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { canWrite, useAuthSession } from '../../../../identity/session/auth'
 import type { CycleOption, CycleReport, ReportTransaction, ReportCategory, CategoryMapping, CycleIncomeCategories } from '../../types'
 import { createCycleRequests, type DashboardFetcher } from '../lib/cycleRequests'
-import { fetchJson, fetchApiResponse, downloadFile, readError } from '../lib/api'
+import { fetchJson, fetchApiResponse, readError } from '../lib/api'
 import {
     CORRECTION_PAGE_SIZE,
     INCOME_PAGE_SIZE,
@@ -699,22 +699,6 @@ export function useDashboard() {
         }
     }
 
-    async function triggerExport(format) {
-        const cycleStart = selectedCycleStart || cycleOptions[0]?.from
-        if (!cycleStart) {
-            showToast('No cycle is available to export.')
-            return
-        }
-
-        try {
-            await downloadFile(`/api/reports/cycle/export?cycleStart=${encodeURIComponent(cycleStart)}&format=${format}`, {
-                fileName: `cycle-${cycleStart}.${format}`,
-            })
-        } catch (error) {
-            handleError(error)
-        }
-    }
-
     const effectiveSelectedCycleStart = getEffectiveSelectedCycleStart(selectedCycleStart, cycleOptions)
     const selectedCycleIndex = cycleOptions.findIndex((option) => option.from === effectiveSelectedCycleStart)
     const hasPreviousCycle = selectedCycleIndex >= 0 && selectedCycleIndex < cycleOptions.length - 1
@@ -843,7 +827,6 @@ export function useDashboard() {
         setSelectedCycleStart,
         toastMessage,
         canWrite: userCanWrite,
-        triggerExport,
         updateTransactionAmount,
         uploadWorkbook,
     }

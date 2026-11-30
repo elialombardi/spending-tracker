@@ -7,30 +7,21 @@ import {
     Tab,
     Paper,
     Button,
-    Chip,
     CircularProgress,
     Alert,
-    Grid,
-    Card,
-    CardContent,
-    CardMedia,
     IconButton,
     Tooltip,
     Dialog,
     DialogTitle,
     DialogContent,
     DialogActions,
-    TextField,
     Snackbar,
 } from '@mui/material';
 import {
     Refresh as RefreshIcon,
-    Add as AddIcon,
     Tag as TagIcon,
     VideoLibrary as VideoIcon,
     Sync as SyncIcon,
-    Delete as DeleteIcon,
-    Edit as EditIcon,
 } from '@mui/icons-material';
 import { youtubeApi, useGetChannelsQuery, useGetTagsQuery, useGetLatestVideosQuery, useSyncAllMutation, useGetSyncStatusQuery } from './api/endpoints';
 import { ChannelList } from './components/ChannelList';
@@ -91,7 +82,7 @@ export function YoutubeManager() {
                 severity: 'success',
             });
             setSyncDialogOpen(false);
-        } catch (error) {
+        } catch {
             setSnackbar({
                 open: true,
                 message: 'Failed to start sync',

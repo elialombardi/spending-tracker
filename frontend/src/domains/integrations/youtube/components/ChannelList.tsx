@@ -1,8 +1,7 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import {
     Box,
     Typography,
-    Paper,
     Grid,
     Card,
     CardContent,
@@ -14,7 +13,6 @@ import {
     Menu,
     MenuItem,
     Checkbox,
-    ListItemText,
     Dialog,
     DialogTitle,
     DialogContent,
@@ -37,7 +35,7 @@ import { useAddTagsToChannelMutation, useRemoveTagsFromChannelMutation, useSyncC
 interface ChannelListProps {
     channels: YoutubeChannel[];
     loading: boolean;
-    error: any;
+    error: unknown;
     tags: Tag[];
     onRefresh: () => void;
 }
@@ -95,7 +93,7 @@ export function ChannelList({ channels, loading, error, tags, onRefresh }: Chann
             });
             setTagDialogOpen(false);
             onRefresh();
-        } catch (error) {
+        } catch {
             setSnackbar({
                 open: true,
                 message: 'Failed to update tags',
@@ -113,7 +111,7 @@ export function ChannelList({ channels, loading, error, tags, onRefresh }: Chann
                 severity: 'success',
             });
             onRefresh();
-        } catch (error) {
+        } catch {
             setSnackbar({
                 open: true,
                 message: 'Failed to start sync',

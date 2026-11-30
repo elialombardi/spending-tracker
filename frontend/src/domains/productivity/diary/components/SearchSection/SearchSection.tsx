@@ -1,5 +1,5 @@
 import React from 'react';
-import { DiaryEntry } from '../../diaryApi';
+import type { DiaryEntry } from '../../diaryApi';
 import { SearchBar } from '../SearchBar';
 
 interface SearchSectionProps {

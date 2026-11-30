@@ -25,17 +25,6 @@ const BoxingEventsPage: React.FC = () => {
         setOpenForm(true);
     };
 
-    const handleDelete = async (id: number) => {
-        if (!window.confirm('Delete this event?')) return;
-        try {
-            await boxingEventsApi.delete(id);
-            snackbar.success('Event deleted.');
-            fetchEvents();
-        } catch (err) {
-            snackbar.error('Failed to delete.');
-        }
-    };
-
     const handleFormSubmit = async (data: Partial<BoxingEvent>) => {
         try {
             if (editingEvent) {
@@ -47,7 +36,7 @@ const BoxingEventsPage: React.FC = () => {
             }
             setOpenForm(false);
             fetchEvents();
-        } catch (err) {
+        } catch {
             snackbar.error('Failed to save.');
         }
     };
@@ -63,7 +52,7 @@ const BoxingEventsPage: React.FC = () => {
             a.click();
             a.remove();
             window.URL.revokeObjectURL(url);
-        } catch (err) {
+        } catch {
             snackbar.error('Export failed.');
         }
     };
@@ -93,7 +82,6 @@ const BoxingEventsPage: React.FC = () => {
                     setEditingEvent({ id: 0, title: '', start_date: date.toISOString(), end_date: null, location: '', description: '', created_at: '', updated_at: '' })
                     setOpenForm(true)
                 }}
-                onDelete={(id) => handleDelete(id)}
                 onRefresh={fetchEvents}
             />
 

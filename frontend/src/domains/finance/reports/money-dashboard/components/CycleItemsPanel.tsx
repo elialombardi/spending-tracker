@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react'
+import { useState, useMemo } from 'react'
 import EmptyState from './shared/EmptyState'
 import Pagination from './shared/Pagination'
 import { PAGE_SIZE_OPTIONS } from '../lib/constants'

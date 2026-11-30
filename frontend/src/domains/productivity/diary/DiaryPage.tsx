@@ -17,12 +17,12 @@ const DiaryPage: React.FC = () => {
   const [selectedDate, setSelectedDate] = useState<Date>(initialDate);
 
   // Diary entry management
-  const { content, setContent, entry, isLoading, loadError, handleSave, dateStr } =
+  const { content, setContent, isLoading, loadError, handleSave } =
     useDiaryEntry(selectedDate);
 
   // Auto-save functionality
-  const { showRestoreDialog, savedContent, handleRestore, handleDiscard, clearAutoSave } =
-    useAutoSave(content, dateStr);
+  const { showRestoreDialog, handleRestore, handleDiscard } =
+    useAutoSave(content);
 
   // Search state
   const [searchQuery, setSearchQuery] = useState('');
@@ -87,7 +87,7 @@ const DiaryPage: React.FC = () => {
 
   const handleSaveWithCleanup = async (contentToSave: string) => {
     await handleSave(contentToSave);
-    clearAutoSave();
+    handleDiscard();
   };
 
   return (

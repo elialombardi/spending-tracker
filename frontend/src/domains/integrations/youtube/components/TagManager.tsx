@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import {
     Box,
     Typography,
@@ -19,7 +19,6 @@ import {
     CircularProgress,
     Alert,
     Chip,
-    Grid,
     Tooltip,
 } from '@mui/material';
 import {
@@ -28,13 +27,13 @@ import {
     Delete as DeleteIcon,
     ColorLens as ColorIcon,
 } from '@mui/icons-material';
-import { Tag, CreateTagRequest, UpdateTagRequest } from '../api/types';
+import { Tag, CreateTagRequest } from '../api/types';
 import { useCreateTagMutation, useUpdateTagMutation, useDeleteTagMutation } from '../api/endpoints';
 
 interface TagManagerProps {
     tags: Tag[];
     loading: boolean;
-    error: any;
+    error: unknown;
     onRefresh: () => void;
 }
 
@@ -85,7 +84,7 @@ export function TagManager({ tags, loading, error, onRefresh }: TagManagerProps)
             }
             setDialogOpen(false);
             onRefresh();
-        } catch (error) {
+        } catch {
             setSnackbar({
                 open: true,
                 message: `Failed to ${editingTag ? 'update' : 'create'} tag`,
@@ -103,7 +102,7 @@ export function TagManager({ tags, loading, error, onRefresh }: TagManagerProps)
             setDeleteDialogOpen(false);
             setTagToDelete(null);
             onRefresh();
-        } catch (error) {
+        } catch {
             setSnackbar({ open: true, message: 'Failed to delete tag', severity: 'error' });
         }
     };

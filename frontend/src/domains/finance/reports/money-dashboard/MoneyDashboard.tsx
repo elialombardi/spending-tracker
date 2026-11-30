@@ -7,7 +7,7 @@ import TabNavigation from './components/TabNavigation'
 import Toast from './components/shared/Toast'
 import { useDashboard } from './hooks/useDashboard'
 
-function App() {
+function MoneyDashboard() {
   const dashboard = useDashboard()
 
   return (
@@ -20,9 +20,7 @@ function App() {
         hasNextCycle={dashboard.hasNextCycle}
         hasPreviousCycle={dashboard.hasPreviousCycle}
         isBusy={dashboard.isBusy}
-        monthlyReport={dashboard.monthlyReport}
         onCycleStartChange={dashboard.setSelectedCycleStart}
-        onExport={dashboard.triggerExport}
         onNextCycle={dashboard.goToNextCycle}
         onPreviousCycle={dashboard.goToPreviousCycle}
         onRefresh={dashboard.refreshDashboard}
@@ -103,4 +101,4 @@ function App() {
   )
 }
 
-export default App
+export default MoneyDashboard

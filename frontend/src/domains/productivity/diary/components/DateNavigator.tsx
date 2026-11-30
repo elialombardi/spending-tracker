@@ -1,5 +1,5 @@
 import React from 'react';
-import { Stack, IconButton, Button, Chip } from '@mui/material';
+import { Stack, IconButton, Button } from '@mui/material';
 import { ChevronLeft, ChevronRight, Today } from '@mui/icons-material';
 import CustomDatePickerButton from './CustomDatePickerButton';
 

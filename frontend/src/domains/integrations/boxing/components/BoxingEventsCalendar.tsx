@@ -9,7 +9,6 @@ type Props = {
     events: BoxingEvent[]
     onEdit?: (e: BoxingEvent) => void
     onCreate?: (date: Date) => void
-    onDelete?: (id: number) => void
     onRefresh?: () => void
 }
 
@@ -31,7 +30,7 @@ function formatKey(d: Date) {
     return d.toISOString().slice(0, 10)
 }
 
-const BoxingEventsCalendar: React.FC<Props> = ({ events, onEdit, onCreate, onDelete, onRefresh }) => {
+const BoxingEventsCalendar: React.FC<Props> = ({ events, onEdit, onCreate, onRefresh }) => {
     const [current, setCurrent] = React.useState<Date>(() => startOfMonth(new Date()))
 
     const eventsByDate = useMemo(() => {
@@ -96,7 +95,7 @@ const BoxingEventsCalendar: React.FC<Props> = ({ events, onEdit, onCreate, onDel
                             <Typography variant="caption" sx={{ fontWeight: 600 }}>{d}</Typography>
                         </Box>
                     ))}
-                    {monthMatrix.map((week, wi) => (
+                    {monthMatrix.map((week) => (
                         week.map((day) => {
                             const key = formatKey(day)
                             const dayEvents = eventsByDate[key] || []

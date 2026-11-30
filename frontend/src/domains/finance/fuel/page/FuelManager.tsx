@@ -33,7 +33,6 @@ import {
     Delete as DeleteIcon,
     LocalGasStation as GasStationIcon,
     DeleteSweep as DeleteSweepIcon,
-    Info as InfoIcon,
 } from '@mui/icons-material';
 import { styled } from '@mui/material/styles';
 import {
@@ -82,7 +81,7 @@ const FuelManager: React.FC = () => {
 
     const handleAddGPL = async () => {
         try {
-            const result = await createRecord({ fillType: 'gpl' }).unwrap();
+            await createRecord({ fillType: 'gpl' }).unwrap();
             setSnackbar({
                 open: true,
                 message: `GPL fill recorded successfully!`,
@@ -100,7 +99,7 @@ const FuelManager: React.FC = () => {
 
     const handleAddBenzina = async () => {
         try {
-            const result = await createRecord({ fillType: 'benzina' }).unwrap();
+            await createRecord({ fillType: 'benzina' }).unwrap();
             setSnackbar({
                 open: true,
                 message: `Benzina fill recorded successfully!`,

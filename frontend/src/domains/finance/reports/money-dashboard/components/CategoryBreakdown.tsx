@@ -1,5 +1,4 @@
-import React from 'react'
-import { formatPercent, formatMoney, formatDate } from '../lib/formatters'
+import { formatPercent, formatMoney } from '../lib/formatters'
 
 function getPreviousCycleComparisonTone(currentAmount, previousAmount) {
     if (previousAmount > currentAmount) {

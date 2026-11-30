@@ -1,4 +1,3 @@
-import React from 'react'
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from 'recharts'
 import { formatMoney } from '../lib/formatters'
 import { formatCycleOptionLabel, formatDate } from '../lib/formatters'

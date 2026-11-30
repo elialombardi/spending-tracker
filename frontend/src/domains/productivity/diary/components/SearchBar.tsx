@@ -1,7 +1,7 @@
 import React from 'react';
 import { Box, TextField, InputAdornment, Paper, List, ListItemButton, ListItemText, Typography, CircularProgress, Alert } from '@mui/material';
 import { Search } from '@mui/icons-material';
-import { DiaryEntry } from '../api';
+import type { DiaryEntry } from '../diaryApi';
 
 interface SearchBarProps {
   searchQuery: string;

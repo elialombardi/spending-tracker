@@ -1,5 +1,4 @@
 // components/WorkoutHeader.jsx
-import React from 'react';
 import {
   Stack,
   Typography,

@@ -1,21 +1,18 @@
 import Box from '@mui/material/Box'
 import Paper from '@mui/material/Paper'
-import Typography from '@mui/material/Typography'
 import Button from '@mui/material/Button'
 import FormControl from '@mui/material/FormControl'
 import Select from '@mui/material/Select'
 import MenuItem from '@mui/material/MenuItem'
 import InputLabel from '@mui/material/InputLabel'
-import { formatCycleOptionLabel, formatMoney, formatReportRange } from '../lib/formatters'
+import { formatCycleOptionLabel } from '../lib/formatters'
 
 export default function AppHeader({
     cycleOptions,
     hasNextCycle,
     hasPreviousCycle,
     isBusy,
-    monthlyReport,
     onCycleStartChange,
-    onExport,
     onNextCycle,
     onPreviousCycle,
     onRefresh,

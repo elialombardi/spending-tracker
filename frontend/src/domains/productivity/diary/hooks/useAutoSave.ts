@@ -8,7 +8,7 @@ interface AutoSaveData {
   timestamp: number;
 }
 
-export const useAutoSave = (content: string, dateStr: string) => {
+export const useAutoSave = (content: string) => {
   const [savedContent, setSavedContent] = useState<string | null>(() => {
     const saved = localStorage.getItem(AUTO_SAVE_KEY);
     if (saved) {
@@ -75,17 +75,9 @@ export const useAutoSave = (content: string, dateStr: string) => {
     setSavedContent(null);
   };
 
-  const clearAutoSave = () => {
-    localStorage.removeItem(AUTO_SAVE_KEY);
-    setShowRestoreDialog(false);
-    setSavedContent(null);
-  };
-
   return {
     showRestoreDialog,
-    savedContent,
     handleRestore,
     handleDiscard,
-    clearAutoSave,
   };
 };

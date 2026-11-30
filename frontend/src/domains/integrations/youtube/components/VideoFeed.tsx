@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import {
     Box,
     Grid,
@@ -28,7 +28,7 @@ import { useGetVideosForTagQuery } from '../api/endpoints';
 interface VideoFeedProps {
     videos: Video[];
     loading: boolean;
-    error: any;
+    error: unknown;
     tags: Tag[];
     onRefresh: () => void;
 }

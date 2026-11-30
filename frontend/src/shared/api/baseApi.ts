@@ -10,13 +10,8 @@ import { ensureAuthenticated, logout } from "../../domains/identity/session/auth
 
 // Custom base query that adds auth and handles 401/403
 const baseQuery = fetchBaseQuery({
-  baseUrl: `${API_BASE}/api`, // or just API_BASE if it already includes /api
-  prepareHeaders: async (headers, { getState, endpoint, extra }) => {
-    // You can check if the endpoint should be anonymous via a custom property
-    // For simplicity, we'll assume all requests need auth unless you add a meta flag.
-    // We'll handle that later using a custom query function.
-    // But we can also check the endpoint name or pass a flag via the query argument.
-    // For now, let's add auth by default.
+  baseUrl: `${API_BASE}/api`,
+  prepareHeaders: async (headers) => {
     const session = await ensureAuthenticated();
     if (session?.access_token) {
       headers.set("Authorization", `Bearer ${session.access_token}`);
@@ -25,8 +20,6 @@ const baseQuery = fetchBaseQuery({
   },
 });
 
-// Wrap to handle 401/403 and transform errors to your ApiError shape
-// Wrap to handle 401/403 and transform errors to your ApiError shape
 const wrappedBaseQuery: BaseQueryFn<
   string | FetchArgs,
   unknown,

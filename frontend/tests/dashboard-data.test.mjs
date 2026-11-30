@@ -9,7 +9,7 @@ test('dashboard reuses cycle requests while preserving review, exclusion, and di
         server: { middlewareMode: true, hmr: false, ws: false, watch: null },
     })
     try {
-        const { fetchDashboardData } = await server.ssrLoadModule('/src/domains/finance/reports/legacy/hooks/useDashboard.ts')
+        const { fetchDashboardData } = await server.ssrLoadModule('/src/domains/finance/reports/money-dashboard/hooks/useDashboard.ts')
         const year = new Date().getFullYear() - 1
         const cycles = [
             { from: `${year}-03-28`, to: `${year}-04-27` },

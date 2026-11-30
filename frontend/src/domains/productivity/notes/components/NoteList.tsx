@@ -16,7 +16,6 @@ import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import FolderOutlinedIcon from '@mui/icons-material/FolderOutlined';
 import { getBookmarkURL, Note, NoteFolderTree, noteTypeLabels } from '../types';
 import { noteTypeAppearance } from './types';
-import { ReorderDragHandle } from './ReorderDragHandle';
 import { useReorderDrag } from './useReorderDrag';
 
 type NoteListProps = {
@@ -68,6 +67,7 @@ export function NoteList({ folder, selectedNoteID, canWrite, isBusy, onSelectNot
                     transition: theme.transitions.create(['border-color', 'box-shadow']),
                     '&:last-child': { mb: 0 },
                     '&:hover': { borderColor: alpha(theme.palette.primary.main, 0.3), boxShadow: `0 3px 12px ${alpha(theme.palette.text.primary, 0.04)}` },
+                    '&[draggable="true"] > .MuiListItemButton-root': { cursor: 'grab', '&:active': { cursor: 'grabbing' } },
                 })}>
                     {hasCheckbox && (
                         <ListItemIcon sx={{ minWidth: 44, pl: 1 }}>
@@ -81,6 +81,7 @@ export function NoteList({ folder, selectedNoteID, canWrite, isBusy, onSelectNot
                     )}
                     <ListItemButton
                         component={isBookmark ? 'a' : 'div'}
+                        draggable={isBookmark ? false : undefined}
                         href={isBookmark && !isBusy ? bookmarkURL ?? undefined : undefined}
                         target={isBookmark ? '_blank' : undefined}
                         rel={isBookmark ? 'noopener noreferrer' : undefined}
@@ -126,14 +127,6 @@ export function NoteList({ folder, selectedNoteID, canWrite, isBusy, onSelectNot
                                 <EditOutlinedIcon fontSize="small" />
                             </IconButton>
                         </Tooltip>
-                    )}
-                    {canWrite && (
-                        <ReorderDragHandle
-                            label={`item ${note.title}`}
-                            count={folder.notes.length}
-                            isBusy={isBusy}
-                            dragHandleProps={drag.handleProps(note.id, folder.notes.length)}
-                        />
                     )}
                 </ListItem>
                 );

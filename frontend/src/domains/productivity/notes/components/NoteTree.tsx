@@ -5,7 +5,6 @@ import ListItemText from '@mui/material/ListItemText';
 import FolderOutlinedIcon from '@mui/icons-material/FolderOutlined';
 import { alpha } from '@mui/material/styles';
 import { NoteFolderTree } from '../types';
-import { ReorderDragHandle } from './ReorderDragHandle';
 import { useReorderDrag } from './useReorderDrag';
 
 type NoteTreeProps = {
@@ -30,6 +29,7 @@ export function NoteTree({ tree, selectedFolderID, onSelectFolder, canWrite, isB
                         display: 'flex', alignItems: 'center', mb: 0.5, borderRadius: '12px',
                         outline: drag.dropTargetID === folder.id ? '2px solid' : undefined,
                         outlineColor: 'primary.main',
+                        '&[draggable="true"] > .MuiListItemButton-root': { cursor: 'grab', '&:active': { cursor: 'grabbing' } },
                     }}
                 >
                 <ListItemButton
@@ -74,14 +74,6 @@ export function NoteTree({ tree, selectedFolderID, onSelectFolder, canWrite, isB
                         {folder.notes.length}
                     </Box>
                 </ListItemButton>
-                {canWrite && (
-                    <ReorderDragHandle
-                        label={`folder ${folder.name}`}
-                        count={nodes.length}
-                        isBusy={isBusy}
-                        dragHandleProps={drag.handleProps(folder.id, nodes.length)}
-                    />
-                )}
                 </Box>
                 {folder.children?.length > 0 && (
                     <Box component="ul" sx={{ m: 0, ml: 2, pl: 1, borderLeft: '1px solid', borderColor: 'divider' }}>

@@ -19,10 +19,10 @@ export function useReorderDrag<T extends { id: number }>(
 
     return {
         dropTargetID: enabled ? dropTargetID : null,
-        handleProps: (id: number, count: number) => ({
-            draggable: enabled && count > 1,
+        rowProps: (id: number, siblings: T[]) => ({
+            draggable: enabled && siblings.length > 1,
             onDragStart: (event: DragEvent<HTMLElement>) => {
-                if (!enabled || count < 2) {
+                if (!enabled || siblings.length < 2) {
                     event.preventDefault();
                     return;
                 }
@@ -32,8 +32,6 @@ export function useReorderDrag<T extends { id: number }>(
                 setDraggedID(id);
             },
             onDragEnd: clearDrag,
-        }),
-        rowProps: (id: number, siblings: T[]) => ({
             onDragOver: (event: DragEvent<HTMLElement>) => {
                 if (!canDrop(id, siblings)) return;
                 event.preventDefault();

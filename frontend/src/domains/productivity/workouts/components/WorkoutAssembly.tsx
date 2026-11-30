@@ -12,7 +12,6 @@ import {
   Chip,
 } from '@mui/material';
 import Delete from '@mui/icons-material/Delete';
-import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
 import FitnessCenter from '@mui/icons-material/FitnessCenter';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import WorkoutActions from './WorkoutActions';
@@ -205,22 +204,6 @@ export default function WorkoutAssembly({
                   }}
                 >
                   <Box sx={{ display: 'flex', alignItems: 'center', width: '100%', gap: 1 }}>
-                    {/* Drag Handle */}
-                    <IconButton
-                      size="small"
-                      sx={{ 
-                        cursor: 'grab',
-                        color: 'text.secondary',
-                        '&:active': {
-                          cursor: 'grabbing',
-                        },
-                      }}
-                    >
-                      <DragIndicatorIcon />
-                    </IconButton>
-
-                  
-
                     <ListItemText
                       primary={
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>

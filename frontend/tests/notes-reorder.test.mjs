@@ -95,7 +95,7 @@ test('drag moves insert at any sibling position without swapping or disturbing t
     }
 })
 
-test('reorder controls respect sibling boundaries, nested folders, permissions and busy state', async () => {
+test('whole note and folder rows are draggable only when reorderable, without dragging bookmark URLs', async () => {
     const server = await createServer(serverOptions)
     try {
         const { NoteTree } = await server.ssrLoadModule('/src/domains/productivity/notes/components/NoteTree.tsx')
@@ -107,25 +107,21 @@ test('reorder controls respect sibling boundaries, nested folders, permissions a
         const renderTree = (canWrite, isBusy = false) => renderToStaticMarkup(createElement(NoteTree, {
             ...treeProps, canWrite, isBusy,
         }))
-        const button = (markup, label) => {
-            const tag = markup.match(new RegExp(`<button[^>]*aria-label="${label}"[^>]*>`))
-            assert.ok(tag, `missing ${label}`)
-            return tag[0]
-        }
+        const dragFlags = (markup, tag) => Array.from(
+            markup.matchAll(new RegExp(`<${tag}\\b[^>]* draggable="(true|false)"`, 'g')),
+            match => match[1] === 'true',
+        )
         const writable = renderTree(true)
-        assert.doesNotMatch(writable, /aria-label="Move folder/)
-        assert.match(button(writable, 'Drag folder First to reorder'), /draggable="true"/)
-        assert.match(button(writable, 'Drag folder Only child to reorder'), /disabled=""/)
-        assert.match(button(renderTree(true, true), 'Drag folder First to reorder'), /disabled=""/)
-        assert.match(button(renderTree(true, true), 'Drag folder First to reorder'), /draggable="false"/)
-        assert.doesNotMatch(renderTree(false), /aria-label="Move folder/)
-        assert.doesNotMatch(renderTree(false), /aria-label="Drag folder/)
+        assert.deepEqual(dragFlags(writable, 'div'), [true, false, true])
+        assert.deepEqual(dragFlags(renderTree(true, true), 'div'), [false, false, false])
+        assert.deepEqual(dragFlags(renderTree(false), 'div'), [false, false, false])
+        assert.doesNotMatch(writable, /aria-label="Drag folder/)
 
         for (const type of ['buy_list', 'tasks_list', 'diary']) {
             const listProps = {
                 folder: { ...folder(1, 'Items'), notes: [
                     { id: 1, type, title: 'First item', position: 0 },
-                    { id: 2, type: 'links', title: 'Last item', position: 0 },
+                    { id: 2, type: 'links', title: 'Last item', url: 'https://example.com/', position: 0 },
                 ] },
                 selectedNoteID: 1, onSelectNote() {}, onToggleCompleted() {}, onMoveNote() {},
             }
@@ -133,12 +129,14 @@ test('reorder controls respect sibling boundaries, nested folders, permissions a
                 ...listProps, canWrite, isBusy,
             }))
             const markup = renderList(true)
-            assert.doesNotMatch(markup, /aria-label="Move item/)
-            assert.match(button(markup, 'Drag item First item to reorder'), /draggable="true"/)
-            assert.match(button(renderList(true, true), 'Drag item First item to reorder'), /disabled=""/)
-            assert.match(button(renderList(true, true), 'Drag item First item to reorder'), /draggable="false"/)
-            assert.doesNotMatch(renderList(false), /aria-label="Move item/)
-            assert.doesNotMatch(renderList(false), /aria-label="Drag item/)
+            assert.deepEqual(dragFlags(markup, 'li'), [true, true])
+            assert.deepEqual(dragFlags(renderList(true, true), 'li'), [false, false])
+            assert.deepEqual(dragFlags(renderList(false), 'li'), [false, false])
+            assert.doesNotMatch(markup, /aria-label="Drag item/)
+            const bookmark = markup.match(/<a\b[^>]*aria-label="Open bookmark: Last item"[^>]*>/)?.[0]
+            assert.ok(bookmark)
+            assert.match(bookmark, /href="https:\/\/example\.com\/"/)
+            assert.match(bookmark, /draggable="false"/)
         }
     } finally {
         await server.close()

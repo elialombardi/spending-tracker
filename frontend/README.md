@@ -177,8 +177,9 @@ selected folder. Collapse the sidebar
 for more room and use **Show folders** to restore it. All icon-only actions have
 accessible labels, and the layout stacks on small screens.
 
-Drag the grip beside a folder or item onto another row to move it directly to
-that position; the destination row is highlighted while dragging.
+Drag a folder or item row onto another row to move it directly to that position.
+The destination row is highlighted while dragging. Click a bookmark to open its
+link, or drag its row to reorder it without opening the link.
 Numeric position fields are not shown in the item editor or folder dialog.
 Folders move within their current parent (including root
 folders); items move within their current folder. Order is saved to the server

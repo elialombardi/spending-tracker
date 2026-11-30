@@ -11,7 +11,7 @@ on:
 
 env:
   DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
-  DOCKER_IMAGE_NAME: ${{ secrets.DOCKER_USERNAME }}/bello
+  DOCKER_IMAGE_NAME: ${{ secrets.DOCKER_USERNAME }}/spending-tracker
 
 jobs:
   build-and-push:
@@ -45,7 +45,7 @@ jobs:
             type=sha,prefix={{branch}}-
             type=raw,value=latest,enable={{is_default_branch}}
           labels: |
-            org.opencontainers.image.title=Bello
+            org.opencontainers.image.title=Spending Tracker
             org.opencontainers.image.description=Beautiful Application
 
       - name: Build and push Backend

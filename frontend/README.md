@@ -164,6 +164,13 @@ keyboard, as well as typing a new category. Custom option rendering must preserv
 MUI's option props, including `data-option-index`, accessibility attributes, and
 event handlers, so the selected category matches the clicked or highlighted item.
 
+The review queue passes the `transactionId` returned by `GET /api/transactions`
+unchanged to `POST /api/transactions/:transactionId/categorize`. A missing
+transaction returns HTTP 404 with code `TRANSACTION_NOT_FOUND`, the requested
+`transactionId`, and a message displayed by the shared API client. The API also
+logs the failed lookup. A plain `Not Found` response instead requires checking
+routing or whether the deployed backend includes this diagnostic response.
+
 ## Location editing
 
 The update mutation takes `{ id, location: payload }` and sends the location

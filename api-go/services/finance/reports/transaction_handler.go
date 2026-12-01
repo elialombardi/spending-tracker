@@ -167,10 +167,16 @@ func (h *TransactionHandler) categorizeTransaction(c fiber.Ctx) error {
 
 	txRow, found, behavior, err := h.transactionService.ApplyCategorization(transactionID, request, category)
 	if err != nil {
+		log.Printf("Error categorizing transaction %q: %v", transactionID, err)
 		return fiber.NewError(fiber.StatusInternalServerError, err.Error())
 	}
 	if !found {
-		return c.SendStatus(fiber.StatusNotFound)
+		log.Printf("Cannot categorize transaction %q: transaction not found", transactionID)
+		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
+			"code":          "TRANSACTION_NOT_FOUND",
+			"transactionId": transactionID,
+			"message":       fmt.Sprintf("Transaction %q was not found. Refresh the dashboard and try again.", transactionID),
+		})
 	}
 	return c.JSON(h.mapTransaction(txRow, behavior))
 }

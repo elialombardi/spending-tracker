@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/gofiber/fiber/v3"
@@ -13,6 +14,55 @@ import (
 	"gorm.io/gorm"
 	_ "modernc.org/sqlite"
 )
+
+func TestCategorizeTransactionErrorsIdentifyMissingTransaction(t *testing.T) {
+	const transactionID = "aab86ec5-043f-4430-adaa-9678c74f4088"
+	for _, databaseFailure := range []bool{false, true} {
+		name := "missing transaction"
+		status := http.StatusNotFound
+		if databaseFailure {
+			name = "database failure"
+			status = http.StatusInternalServerError
+		}
+		t.Run(name, func(t *testing.T) {
+			database := newReportsTestDatabase(t)
+			if databaseFailure {
+				if err := database.Migrator().DropTable(&Transaction{}); err != nil {
+					t.Fatal(err)
+				}
+			}
+			handler := NewTransactionHandler(NewTransactionService(database))
+			app := fiber.New()
+			app.Post("/api/transactions/:transactionId/categorize", handler.categorizeTransaction)
+			request := httptest.NewRequest(http.MethodPost, "/api/transactions/"+transactionID+"/categorize",
+				strings.NewReader(`{"category":"Food","saveRule":false}`))
+			request.Header.Set("Content-Type", "application/json")
+			response, err := app.Test(request)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer response.Body.Close()
+			if response.StatusCode != status {
+				t.Fatalf("status = %d, want %d", response.StatusCode, status)
+			}
+			if databaseFailure {
+				return
+			}
+			var body struct {
+				Code          string `json:"code"`
+				TransactionID string `json:"transactionId"`
+				Message       string `json:"message"`
+			}
+			if err := json.NewDecoder(response.Body).Decode(&body); err != nil {
+				t.Fatal(err)
+			}
+			if body.Code != "TRANSACTION_NOT_FOUND" || body.TransactionID != transactionID ||
+				!strings.Contains(body.Message, transactionID) {
+				t.Fatalf("missing transaction diagnostic = %+v", body)
+			}
+		})
+	}
+}
 
 func newSummaryTestApp(t *testing.T) (*gorm.DB, *fiber.App) {
 	t.Helper()

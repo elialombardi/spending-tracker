@@ -172,6 +172,8 @@ transaction returns HTTP 404 with code `TRANSACTION_NOT_FOUND`, the requested
 `transactionId`, and a message displayed by the shared API client. The API also
 logs the failed lookup. A plain `Not Found` response instead requires checking
 routing or whether the deployed backend includes this diagnostic response.
+Categorization reads back the updated transaction before committing. If that
+read fails, the transaction changes and any merchant rule changes are rolled back.
 
 ## Location editing
 

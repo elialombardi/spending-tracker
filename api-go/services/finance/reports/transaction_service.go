@@ -3,6 +3,7 @@ package reports
 import (
 	"context"
 	"errors"
+	"fmt"
 	"regexp"
 	"sort"
 	"strings"
@@ -273,14 +274,16 @@ func findTransactionForCategorization(tx *gorm.DB, transactionID string) (Transa
 }
 
 func (s *TransactionService) ApplyCategorization(transactionID string, request CategorizeTransactionRequest, category string) (Transaction, bool, string, error) {
-	var storedID, finalBehavior string
+	var updated Transaction
+	var finalBehavior string
+	var missing bool
 
 	err := s.db.Transaction(func(tx *gorm.DB) error {
 		row, err := findTransactionForCategorization(tx, transactionID)
 		if err != nil {
+			missing = errors.Is(err, gorm.ErrRecordNotFound)
 			return err
 		}
-		storedID = row.ID
 
 		merchantKey := row.MerchantKey
 		if request.MerchantKey != nil && strings.TrimSpace(*request.MerchantKey) != "" {
@@ -292,8 +295,8 @@ func (s *TransactionService) ApplyCategorization(transactionID string, request C
 			behavior = normalizeBehavior(*request.RuleBehavior)
 		}
 
-		if err := tx.Model(&Transaction{}).
-			Where("id = ?", storedID).
+		result := tx.Model(&Transaction{}).
+			Where("id = ?", row.ID).
 			Updates(map[string]any{
 				"Category":                category,
 				"MerchantKey":             merchantKey,
@@ -302,14 +305,18 @@ func (s *TransactionService) ApplyCategorization(transactionID string, request C
 				"SuggestionConfidence":    nil,
 				"ExcludeFromCalculations": request.ExcludeFromCalculations,
 				"IsMonthlyRecurring":      request.IsMonthlyRecurring,
-			}).Error; err != nil {
-			return err
+			})
+		if result.Error != nil {
+			return fmt.Errorf("update transaction category: %w", result.Error)
+		}
+		if result.RowsAffected != 1 {
+			return fmt.Errorf("update transaction category: expected one row, updated %d", result.RowsAffected)
 		}
 
 		finalBehavior = behavior
 		if request.SaveRule {
 			if err := s.upsertCategoryRuleTx(tx, merchantKey, category, behavior); err != nil {
-				return err
+				return fmt.Errorf("save merchant category rule: %w", err)
 			}
 			if behavior == merchantRuleBehaviorAutoApply {
 				if err := tx.Model(&Transaction{}).
@@ -321,28 +328,26 @@ func (s *TransactionService) ApplyCategorization(transactionID string, request C
 						"SuggestedCategory":    nil,
 						"SuggestionConfidence": nil,
 					}).Error; err != nil {
-					return err
+					return fmt.Errorf("apply merchant category rule: %w", err)
 				}
 			}
 		} else {
 			ruleBehavior, err := s.getMerchantRuleBehaviorTx(tx, merchantKey)
 			if err != nil {
-				return err
+				return fmt.Errorf("read merchant category rule: %w", err)
 			}
 			finalBehavior = ruleBehavior
 		}
 
+		if err := tx.Where("id = ?", row.ID).First(&updated).Error; err != nil {
+			return fmt.Errorf("read updated transaction before committing categorization: %w", err)
+		}
 		return nil
 	})
 
-	if errors.Is(err, gorm.ErrRecordNotFound) {
+	if missing && errors.Is(err, gorm.ErrRecordNotFound) {
 		return Transaction{}, false, "", nil
 	}
-	if err != nil {
-		return Transaction{}, false, "", err
-	}
-
-	updated, err := s.FetchTransactionByID(storedID)
 	if err != nil {
 		return Transaction{}, false, "", err
 	}

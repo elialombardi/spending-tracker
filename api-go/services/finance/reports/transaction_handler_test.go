@@ -125,6 +125,81 @@ func TestCategorizeTransactionResolvesUUIDCase(t *testing.T) {
 	}
 }
 
+func TestCategorizeTransactionAutoApplyIsAtomic(t *testing.T) {
+	const transactionID = "7fac12ce-143a-4909-a82c-04cf7c1ed521"
+	storedID := strings.ToUpper(transactionID)
+	for _, tt := range []struct {
+		name   string
+		status int
+	}{
+		{"saves and applies a rule", http.StatusOK},
+		{"rolls back if updated row cannot be read", http.StatusInternalServerError},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			database := newReportsTestDatabase(t)
+			rows := []Transaction{
+				{ID: storedID, MerchantKey: "COFFEE", Amount: -10, NeedsReview: true},
+				{ID: "other", MerchantKey: "COFFEE", Amount: -15, NeedsReview: true},
+			}
+			if err := database.Create(&rows).Error; err != nil {
+				t.Fatal(err)
+			}
+			if tt.status == http.StatusInternalServerError {
+				if err := database.Exec(`
+					CREATE TRIGGER hide_categorized_row AFTER UPDATE OF category ON transactions
+					WHEN OLD.id <> 'other'
+					BEGIN DELETE FROM transactions WHERE id = NEW.id; END
+				`).Error; err != nil {
+					t.Fatal(err)
+				}
+			}
+
+			service := NewTransactionService(database)
+			app := fiber.New()
+			app.Post("/api/transactions/:transactionId/categorize", NewTransactionHandler(service).categorizeTransaction)
+			request := httptest.NewRequest(http.MethodPost, "/api/transactions/"+transactionID+"/categorize",
+				strings.NewReader(`{"category":"extra","saveRule":true,"ruleBehavior":"AutoApply","excludeFromCalculations":false,"isMonthlyRecurring":false}`))
+			request.Header.Set("Content-Type", "application/json")
+			response, err := app.Test(request)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer response.Body.Close()
+			if response.StatusCode != tt.status {
+				t.Fatalf("status = %d, want %d", response.StatusCode, tt.status)
+			}
+
+			wantCategory, wantRules := "", 0
+			if tt.status == http.StatusOK {
+				wantCategory, wantRules = "extra", 1
+				var body TransactionResponse
+				if err := json.NewDecoder(response.Body).Decode(&body); err != nil {
+					t.Fatal(err)
+				}
+				if body.TransactionID != storedID || body.Category != wantCategory || body.NeedsReview || body.MerchantRuleBehavior != merchantRuleBehaviorAutoApply {
+					t.Fatalf("unexpected categorized transaction: %+v", body)
+				}
+			}
+			for _, original := range rows {
+				row, err := service.FetchTransactionByID(original.ID)
+				if err != nil {
+					t.Fatalf("read %q after categorization: %v", original.ID, err)
+				}
+				if row.Category != wantCategory || row.NeedsReview != (wantCategory == "") {
+					t.Fatalf("unexpected stored category or review state for %q", row.ID)
+				}
+			}
+			var rules []CategoryRule
+			if err := database.Find(&rules).Error; err != nil {
+				t.Fatal(err)
+			}
+			if len(rules) != wantRules || (wantRules == 1 && (rules[0].MerchantKey != "COFFEE" || rules[0].Category != wantCategory || rules[0].Behavior != merchantRuleBehaviorAutoApply)) {
+				t.Fatalf("unexpected saved rules: %+v", rules)
+			}
+		})
+	}
+}
+
 func newSummaryTestApp(t *testing.T) (*gorm.DB, *fiber.App) {
 	t.Helper()
 	sqlDB, err := sql.Open("sqlite", ":memory:")

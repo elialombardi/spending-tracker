@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
 
@@ -16,6 +17,8 @@ const (
 	merchantRuleBehaviorAutoApply    = "AutoApply"
 	merchantRuleBehaviorAlwaysReview = "AlwaysReview"
 )
+
+var errAmbiguousTransactionID = errors.New("multiple transactions match this ID with different casing")
 
 var alwaysReviewMerchants = map[string]struct{}{
 	"AMAZON": {},
@@ -248,17 +251,36 @@ func (s *TransactionService) RemoveCategoryMapping(mappingID string) (bool, erro
 	return result.RowsAffected > 0, nil
 }
 
+func findTransactionForCategorization(tx *gorm.DB, transactionID string) (Transaction, error) {
+	var row Transaction
+	err := tx.Where("id = ?", transactionID).First(&row).Error
+	if !errors.Is(err, gorm.ErrRecordNotFound) || len(transactionID) != 36 || uuid.Validate(transactionID) != nil {
+		return row, err
+	}
+
+	var matches []Transaction
+	if err := tx.Where("LOWER(CAST(id AS text)) = ?", strings.ToLower(transactionID)).Limit(2).Find(&matches).Error; err != nil {
+		return Transaction{}, err
+	}
+	switch len(matches) {
+	case 0:
+		return Transaction{}, gorm.ErrRecordNotFound
+	case 1:
+		return matches[0], nil
+	default:
+		return Transaction{}, errAmbiguousTransactionID
+	}
+}
+
 func (s *TransactionService) ApplyCategorization(transactionID string, request CategorizeTransactionRequest, category string) (Transaction, bool, string, error) {
-	var finalBehavior string
+	var storedID, finalBehavior string
 
 	err := s.db.Transaction(func(tx *gorm.DB) error {
-		var row Transaction
-		if err := tx.Where("id = ?", transactionID).First(&row).Error; err != nil {
-			if errors.Is(err, gorm.ErrRecordNotFound) {
-				return gorm.ErrRecordNotFound
-			}
+		row, err := findTransactionForCategorization(tx, transactionID)
+		if err != nil {
 			return err
 		}
+		storedID = row.ID
 
 		merchantKey := row.MerchantKey
 		if request.MerchantKey != nil && strings.TrimSpace(*request.MerchantKey) != "" {
@@ -271,7 +293,7 @@ func (s *TransactionService) ApplyCategorization(transactionID string, request C
 		}
 
 		if err := tx.Model(&Transaction{}).
-			Where("id = ?", transactionID).
+			Where("id = ?", storedID).
 			Updates(map[string]any{
 				"Category":                category,
 				"MerchantKey":             merchantKey,
@@ -320,7 +342,7 @@ func (s *TransactionService) ApplyCategorization(transactionID string, request C
 		return Transaction{}, false, "", err
 	}
 
-	updated, err := s.FetchTransactionByID(transactionID)
+	updated, err := s.FetchTransactionByID(storedID)
 	if err != nil {
 		return Transaction{}, false, "", err
 	}

@@ -64,6 +64,67 @@ func TestCategorizeTransactionErrorsIdentifyMissingTransaction(t *testing.T) {
 	}
 }
 
+func TestCategorizeTransactionResolvesUUIDCase(t *testing.T) {
+	const lowerID = "7fac12ce-143a-4909-a82c-04cf7c1ed521"
+	upperID := strings.ToUpper(lowerID)
+	mixedID := "7FAC12ce-143a-4909-a82c-04cf7c1ed521"
+	for _, tt := range []struct {
+		name   string
+		ids    []string
+		wantID string
+		status int
+	}{
+		{"unique case-insensitive match", []string{upperID}, upperID, http.StatusOK},
+		{"exact match wins", []string{upperID, lowerID}, lowerID, http.StatusOK},
+		{"ambiguous case-insensitive match", []string{upperID, mixedID}, "", http.StatusConflict},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			database := newReportsTestDatabase(t)
+			for _, id := range tt.ids {
+				if err := database.Create(&Transaction{ID: id, MerchantKey: "COFFEE", NeedsReview: true}).Error; err != nil {
+					t.Fatal(err)
+				}
+			}
+			service := NewTransactionService(database)
+			app := fiber.New()
+			app.Post("/api/transactions/:transactionId/categorize", NewTransactionHandler(service).categorizeTransaction)
+			request := httptest.NewRequest(http.MethodPost, "/api/transactions/"+lowerID+"/categorize",
+				strings.NewReader(`{"category":"Food","saveRule":false}`))
+			request.Header.Set("Content-Type", "application/json")
+			response, err := app.Test(request)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer response.Body.Close()
+			if response.StatusCode != tt.status {
+				t.Fatalf("status = %d, want %d", response.StatusCode, tt.status)
+			}
+			if tt.wantID != "" {
+				var body TransactionResponse
+				if err := json.NewDecoder(response.Body).Decode(&body); err != nil {
+					t.Fatal(err)
+				}
+				if body.TransactionID != tt.wantID || body.Category != "Food" || body.NeedsReview {
+					t.Fatalf("unexpected categorized transaction: %+v", body)
+				}
+			}
+			for _, id := range tt.ids {
+				row, err := service.FetchTransactionByID(id)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if id == tt.wantID {
+					if row.Category != "Food" || row.NeedsReview {
+						t.Fatalf("transaction %q was not categorized", id)
+					}
+				} else if row.Category != "" || !row.NeedsReview {
+					t.Fatalf("transaction %q was unexpectedly categorized", id)
+				}
+			}
+		})
+	}
+}
+
 func newSummaryTestApp(t *testing.T) (*gorm.DB, *fiber.App) {
 	t.Helper()
 	sqlDB, err := sql.Open("sqlite", ":memory:")

@@ -1,6 +1,7 @@
 package reports
 
 import (
+	"errors"
 	"fmt"
 	"log"
 	"path/filepath"
@@ -168,6 +169,13 @@ func (h *TransactionHandler) categorizeTransaction(c fiber.Ctx) error {
 	txRow, found, behavior, err := h.transactionService.ApplyCategorization(transactionID, request, category)
 	if err != nil {
 		log.Printf("Error categorizing transaction %q: %v", transactionID, err)
+		if errors.Is(err, errAmbiguousTransactionID) {
+			return c.Status(fiber.StatusConflict).JSON(fiber.Map{
+				"code":          "AMBIGUOUS_TRANSACTION_ID",
+				"transactionId": transactionID,
+				"message":       "Multiple transactions match this ID with different casing. Use the exact ID returned by the transaction list.",
+			})
+		}
 		return fiber.NewError(fiber.StatusInternalServerError, err.Error())
 	}
 	if !found {

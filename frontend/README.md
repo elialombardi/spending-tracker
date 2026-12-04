@@ -22,6 +22,52 @@ The [shared RTK Query base](src/shared/api/baseApi.ts) and single store keep
 cache invalidation and logout behavior consistent. The Identity session API
 is used by the shell, shared HTTP clients, and domains that need role checks.
 
+## Running locally with Docker Compose
+
+From the repository root, create `.env.development` with these five settings.
+Replace each placeholder with a different value from `openssl rand -hex 32`.
+Keep the file for subsequent runs; the database and app accounts are initialized
+with these credentials on first startup.
+
+```dotenv
+POSTGRES_PASSWORD=<generated value>
+PGADMIN_DEFAULT_PASSWORD=<generated value>
+JWT_SIGNING_KEY=<generated value>
+SPENDING_TRACKER_ADMIN_PASSWORD=<generated value>
+SPENDING_TRACKER_WRITER_PASSWORD=<generated value>
+```
+
+With Docker Compose 2.23.1 or later, start PostgreSQL and pgAdmin:
+
+```sh
+docker compose --env-file .env.development -f docker-compose.development.yml up --wait
+```
+
+[pgAdmin](http://localhost:5050) uses
+`admin@example.com` and `PGADMIN_DEFAULT_PASSWORD`. To register PostgreSQL in
+pgAdmin, use host `postgres`, port `5432`, database `spendingtracker`, user
+`spendingtracker_user`, and `POSTGRES_PASSWORD`.
+
+When debugging the API in VS Code, keep the `full-stack` profile off and set
+`PGHOST=127.0.0.1` and `PGPORT=5432` in the debugger. If that port is in use,
+set `POSTGRES_PORT` in `.env.development` and use the same value for `PGPORT`
+in the debugger. pgAdmin still connects to `postgres:5432`. If the
+containerized app is already running, stop it before launching the local API.
+
+To run the app in Docker instead, opt in with the `full-stack` profile:
+
+```sh
+docker compose --env-file .env.development -f docker-compose.development.yml --profile full-stack up --build --wait
+```
+
+Open [the app](http://localhost:7004) and sign in as `admin` or `user` with
+the corresponding password.
+Rerun the same `up --build --wait` command after changing Go or frontend code;
+this setup does not hot-reload. Set `APP_PORT` or `PGADMIN_PORT` in
+`.env.development` if a default port is busy. Use the same Compose options
+with `down` to stop the stack. Its named volumes persist and do not use the
+deployment's `pg` or `pgadmin_data` directories.
+
 ## Managing user accounts
 
 Administrators can open **Account menu → Manage Users** to create, edit,

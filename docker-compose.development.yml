@@ -1,0 +1,100 @@
+name: spending-tracker-dev
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-spendingtracker}
+      POSTGRES_USER: ${POSTGRES_USER:-spendingtracker_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'pg_isready -h 127.0.0.1 -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"',
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:-admin@example.com}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:?Set PGADMIN_DEFAULT_PASSWORD}
+      PGADMIN_DISABLE_POSTFIX: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${PGADMIN_PORT:-5050}:80"
+    volumes:
+      - pgadmin-data:/var/lib/pgadmin
+
+  app:
+    profiles: [full-stack]
+    build:
+      context: .
+      target: web
+    configs:
+      - source: app-env-local
+        target: /app/.env.local
+    environment:
+      APP_SERVICE: monolith
+      APP_ENV: development
+      PGHOST: postgres
+      PGDATABASE: ${POSTGRES_DB:-spendingtracker}
+      PGUSER: ${POSTGRES_USER:-spendingtracker_user}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      PGSSLMODE: disable
+      JWT_SIGNING_KEY: ${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY}
+      JWT_ISSUER: ${JWT_ISSUER:-SpendingTracker.Api}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-SpendingTracker.Client}
+      JWT_TOKEN_LIFETIME_MINUTES: ${JWT_TOKEN_LIFETIME_MINUTES:-480}
+      SPENDING_TRACKER_ADMIN_USERNAME: ${SPENDING_TRACKER_ADMIN_USERNAME:-admin}
+      SPENDING_TRACKER_ADMIN_PASSWORD: ${SPENDING_TRACKER_ADMIN_PASSWORD:?Set SPENDING_TRACKER_ADMIN_PASSWORD}
+      SPENDING_TRACKER_WRITER_USERNAME: ${SPENDING_TRACKER_WRITER_USERNAME:-user}
+      SPENDING_TRACKER_WRITER_PASSWORD: ${SPENDING_TRACKER_WRITER_PASSWORD:?Set SPENDING_TRACKER_WRITER_PASSWORD}
+      BIOMETRIC_AUTH_ENABLED: ${BIOMETRIC_AUTH_ENABLED:-false}
+      PASSKEY_ORIGIN: ${PASSKEY_ORIGIN-http://localhost:${APP_PORT:-7004}}
+      MFA_ENCRYPTION_KEY: ${MFA_ENCRYPTION_KEY:-}
+      REDIS_URL: ${REDIS_URL:-}
+      GEOAPIFY_API_KEY: ${GEOAPIFY_API_KEY:-}
+      BOXING_SYNC_ENABLED: ${BOXING_SYNC_ENABLED:-false}
+      YOUTUBE_SYNC_ENABLED: ${YOUTUBE_SYNC_ENABLED:-false}
+      SEARCH_SYNC_ENABLED: ${SEARCH_SYNC_ENABLED:-false}
+      FANTACALCIO_API_FOOTBALL_KEY: ${FANTACALCIO_API_FOOTBALL_KEY:-}
+      PINNACLE_API_KEY: ${PINNACLE_API_KEY:-}
+      PINNACLE_BASE_URL: ${PINNACLE_BASE_URL:-}
+      YOUTUBE_CLIENT_ID: ${YOUTUBE_CLIENT_ID:-}
+      YOUTUBE_CLIENT_SECRET: ${YOUTUBE_CLIENT_SECRET:-}
+      YOUTUBE_REDIRECT_URL: ${YOUTUBE_REDIRECT_URL:-}
+      YOUTUBE_API_KEY: ${YOUTUBE_API_KEY:-}
+      EBAY_CLIENT_ID: ${EBAY_CLIENT_ID:-}
+      EBAY_CLIENT_SECRET: ${EBAY_CLIENT_SECRET:-}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+    ports:
+      - "127.0.0.1:${APP_PORT:-7004}:7004"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:7004/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    depends_on:
+      postgres:
+        condition: service_healthy
+    stop_grace_period: 65s
+
+configs:
+  app-env-local:
+    content: |
+      # The app requires .env.local in development; Compose supplies its settings above.
+
+volumes:
+  postgres-data:
+  pgadmin-data:

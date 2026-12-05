@@ -9,7 +9,6 @@ import Typography from '@mui/material/Typography';
 import Divider from '@mui/material/Divider';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
-import NoteAddIcon from '@mui/icons-material/NoteAdd';
 import FolderOutlinedIcon from '@mui/icons-material/FolderOutlined';
 import ContentCopyRoundedIcon from '@mui/icons-material/ContentCopyRounded';
 import Tooltip from '@mui/material/Tooltip';
@@ -24,8 +23,8 @@ import DialogActions from '@mui/material/DialogActions';
 import { isMatch } from 'date-fns';
 import { useTheme, alpha } from '@mui/material/styles';
 import { notesApi as api } from '../api';
-import { Note, NoteFolderTree, NoteStyle, NoteType, noteTypeLabels, getBookmarkURL } from '../types';
-import { NotesWorkspaceProps, defaultStyle } from './types';
+import { Note, NoteFolderTree, NoteStyle, NoteType, isNoteType, noteTypeLabels, getBookmarkURL } from '../types';
+import { NotesWorkspaceProps, defaultStyle, noteTypeAppearance } from './types';
 import { findFolderByID, findFolderFromParam, findNoteByID, reorderItems } from './utils/noteTreeUtils';
 import { formatFolderAsText } from './utils/folderExport';
 import { useSnackbar } from '../../../../shared/hooks/useSnackbar';
@@ -139,10 +138,10 @@ export default function NotesWorkspace({ canWrite }: NotesWorkspaceProps) {
     }
   }
 
-  function startNewNote() {
-    resetEditor();
+  function startNewNote(type: NoteType) {
+    resetEditor(type);
     setEditorFolderID(selectedFolderID);
-    setSavedDraft(JSON.stringify([selectedFolderID, 'diary', '', '0', '', '', '', '', false, defaultStyle]));
+    setSavedDraft(JSON.stringify([selectedFolderID, type, '', '0', '', '', '', '', false, defaultStyle]));
     setIsEditorOpen(true);
   }
 
@@ -160,13 +159,13 @@ export default function NotesWorkspace({ canWrite }: NotesWorkspaceProps) {
     setIsDiscardDialogOpen(false);
   }
 
-  function resetEditor() {
+  function resetEditor(type: NoteType = 'diary') {
     setIsEditorOpen(false);
     setIsDiscardDialogOpen(false);
     setEditorFolderID(null);
     setSelectedNoteID(null);
     setTitle('');
-    setNoteType('diary');
+    setNoteType(type);
     setPosition('0');
     setContent('');
     setURL('');
@@ -473,13 +472,20 @@ export default function NotesWorkspace({ canWrite }: NotesWorkspaceProps) {
                         </IconButton>
                       </span>
                     </Tooltip>
-                    {!isEditorOpen && (
-                      <Button variant="contained" startIcon={<NoteAddIcon />} onClick={startNewNote} disabled={!canWrite || isSaving || isLoading} sx={{ flexShrink: 0, borderRadius: '12px', px: 2.5, py: 1.2, fontWeight: 600 }}>
-                        New item
-                      </Button>
-                    )}
                   </Stack>
                 </Stack>
+                {!isEditorOpen && (
+                  <Stack direction="row" role="group" aria-label="Create a folder item" sx={{ gap: 1, flexWrap: 'wrap', mb: 2 }}>
+                    {Object.keys(noteTypeLabels).filter(isNoteType).map(type => {
+                      const Icon = noteTypeAppearance[type].icon;
+                      return (
+                        <Button key={type} variant="outlined" startIcon={<Icon />} onClick={() => startNewNote(type)} disabled={!canWrite || isSaving || isLoading}>
+                          New {noteTypeLabels[type].toLowerCase()}
+                        </Button>
+                      );
+                    })}
+                  </Stack>
+                )}
                 <NoteList
                   folder={selectedFolder}
                   selectedNoteID={selectedNoteID}
@@ -504,7 +510,7 @@ export default function NotesWorkspace({ canWrite }: NotesWorkspaceProps) {
         open={isEditorOpen}
         onClose={requestCloseEditor}
         slotProps={{
-          transition: { onExited: resetEditor },
+          transition: { onExited: () => resetEditor() },
           paper: {
             role: 'dialog',
             'aria-modal': true,

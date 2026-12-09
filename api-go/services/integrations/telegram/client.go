@@ -36,14 +36,28 @@ func New(token, chatID string) (*Client, error) {
 }
 
 func (c *Client) Send(ctx context.Context, text string) error {
-	body, err := json.Marshal(struct {
+	var result struct {
+		OK bool `json:"ok"`
+	}
+	err := c.request(ctx, "sendMessage", struct {
 		ChatID string `json:"chat_id"`
 		Text   string `json:"text"`
-	}{c.chatID, text})
+	}{c.chatID, text}, &result)
 	if err != nil {
-		return fmt.Errorf("encode Telegram message: %w", err)
+		return err
 	}
-	request, err := http.NewRequestWithContext(ctx, http.MethodPost, "https://api.telegram.org/bot"+c.token+"/sendMessage", bytes.NewReader(body))
+	if !result.OK {
+		return errors.New("Telegram rejected the message")
+	}
+	return nil
+}
+
+func (c *Client) request(ctx context.Context, method string, payload, result any) error {
+	body, err := json.Marshal(payload)
+	if err != nil {
+		return fmt.Errorf("encode Telegram request: %w", err)
+	}
+	request, err := http.NewRequestWithContext(ctx, http.MethodPost, "https://api.telegram.org/bot"+c.token+"/"+method, bytes.NewReader(body))
 	if err != nil {
 		return errors.New("create Telegram request")
 	}
@@ -60,14 +74,8 @@ func (c *Client) Send(ctx context.Context, text string) error {
 	if response.StatusCode != http.StatusOK {
 		return fmt.Errorf("Telegram returned HTTP %d", response.StatusCode)
 	}
-	var result struct {
-		OK bool `json:"ok"`
-	}
-	if err := json.NewDecoder(io.LimitReader(response.Body, 64*1024)).Decode(&result); err != nil {
+	if err := json.NewDecoder(io.LimitReader(response.Body, 4<<20)).Decode(result); err != nil {
 		return errors.New("invalid Telegram response")
-	}
-	if !result.OK {
-		return errors.New("Telegram rejected the message")
 	}
 	return nil
 }

@@ -14,6 +14,7 @@ import (
 	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/services/integrations/marketplace"
 	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/services/integrations/telegram"
 	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/services/integrations/youtube"
+	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/services/productivity/notes"
 	"github.com/gofiber/fiber/v3"
 	"gorm.io/gorm"
 )
@@ -34,6 +35,10 @@ func Register(app *fiber.App, database *gorm.DB, authenticate *user.AuthMiddlewa
 	}
 
 	var notifier marketplace.Notifier
+	listenerEnabled, err := config.Bool("TELEGRAM_LISTENER_ENABLED", false)
+	if err != nil {
+		return nil, err
+	}
 	client, err := telegram.New(os.Getenv("TELEGRAM_BOT_TOKEN"), os.Getenv("TELEGRAM_CHAT_ID"))
 	if err != nil {
 		return nil, err
@@ -64,7 +69,17 @@ func Register(app *fiber.App, database *gorm.DB, authenticate *user.AuthMiddlewa
 	telegram.RegisterRoutes(app, authenticate, client)
 	fantasy.RegisterRoutes(app, authenticate)
 
-	schedules := []<-chan struct{}{fantasy.StartBackgroundSync(ctx)}
+	var schedules []<-chan struct{}
+	if listenerEnabled {
+		done, err := client.StartListener(ctx, func(ctx context.Context, path string, req notes.CreateNoteRequest) (*notes.NoteResponse, error) {
+			return notes.CreateNoteAtPath(database.WithContext(ctx), path, req)
+		})
+		if err != nil {
+			return nil, err
+		}
+		schedules = append(schedules, done)
+	}
+	schedules = append(schedules, fantasy.StartBackgroundSync(ctx))
 	stopYoutubeCancellation := context.AfterFunc(ctx, video.Cancel)
 	if boxingEnabled {
 		schedules = append(schedules, boxing.StartBackgroundSync(ctx))

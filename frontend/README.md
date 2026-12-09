@@ -110,6 +110,45 @@ to rotate the JWT signing key.
 
 ## Testing Telegram notifications
 
+To receive commands, set `TELEGRAM_LISTENER_ENABLED=true` on one backend
+instance, configure `TELEGRAM_BOT_TOKEN` and a numeric `TELEGRAM_CHAT_ID`,
+and restart the backend. The listener uses long polling; the bot must not
+have an active webhook or another poller. Send `/update_dns` (or plain
+`update_dns` in a private chat) to run one DNS update and receive a summary.
+Set `CLOUDFLARE_ZONE` to the zone name, `CLOUDFLARE_API_TOKEN` to a token
+with Zone Read and DNS Edit for that zone, and `CLOUDFLARE_DOMAINS` to a
+comma-separated list of fully qualified names (defaults: `sub1.example.com`,
+`sub2.example.com`). The command obtains the backend's public IPv4 from
+ipify and changes only existing target A records whose address differs.
+Changed records use automatic TTL and retain their proxy setting.
+Use a private chat if only you should be able to issue commands:
+the listener authorizes the chat, not individual group members.
+
+Use `/add_note TYPE Folder/Subfolder | Title` in the same chat to create
+one note. Use the existing folder names from the root, with exact spelling;
+the bot never guesses between duplicate sibling names or creates folders.
+For example:
+
+```text
+/add_note buy_list Home/Groceries | Oat milk
+```
+
+```text
+/add_note tasks_list Work | Book the review
+Check everyone's availability first.
+```
+
+```text
+/add_note diary Personal | Monday walk
+Tried the longer route today.
+```
+
+```text
+/add_note links Personal/Reading | Go documentation
+https://go.dev/doc/
+Reference for later.
+```
+
 Admins can open **More tools → Telegram test** to send a single test message
 to the chat configured by `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` on the
 backend. The page shows whether Telegram accepted the message; check the

@@ -384,6 +384,8 @@ func validateNoteType(value string) error {
 	}
 }
 
+var ErrInvalidBookmarkURL = errors.New("URL must be an absolute HTTP or HTTPS address without credentials or spaces")
+
 func normalizeBookmarkURL(value string) (*string, error) {
 	value = strings.TrimSpace(value)
 	if value == "" {
@@ -393,7 +395,7 @@ func normalizeBookmarkURL(value string) (*string, error) {
 	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") ||
 		parsed.Hostname() == "" || parsed.User != nil || strings.ContainsAny(value, `\`) ||
 		strings.IndexFunc(value, unicode.IsSpace) >= 0 {
-		return nil, errors.New("URL must be an absolute HTTP or HTTPS address without credentials or spaces")
+		return nil, ErrInvalidBookmarkURL
 	}
 	return &value, nil
 }

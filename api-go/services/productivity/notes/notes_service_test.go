@@ -2,6 +2,7 @@ package notes
 
 import (
 	"database/sql"
+	"errors"
 	"reflect"
 	"testing"
 	"time"
@@ -27,6 +28,35 @@ func newNotesTestDB(t *testing.T) *gorm.DB {
 		t.Fatal(err)
 	}
 	return database
+}
+
+func TestCreateNoteAtPath(t *testing.T) {
+	db := newNotesTestDB(t)
+	root := uint(1)
+	folders := []NoteFolderEntity{
+		{ID: root, Name: "Home"}, {ID: 2, Name: "Trips"},
+		{ID: 3, ParentID: &root, Name: "Trips"},
+	}
+	if err := db.Create(&folders).Error; err != nil {
+		t.Fatal(err)
+	}
+	req := CreateNoteRequest{Type: NoteTypeDiary, Title: "Walk"}
+	saved, err := CreateNoteAtPath(db, "Home/Trips", req)
+	if err != nil || saved.FolderID != 3 {
+		t.Fatalf("nested note: %+v, %v", saved, err)
+	}
+	if err := db.Create(&NoteFolderEntity{ParentID: &root, Name: "Trips"}).Error; err != nil {
+		t.Fatal(err)
+	}
+	for path, want := range map[string]error{"Home/Trips": ErrFolderPathAmbiguous, "Trips/Home": ErrFolderPathNotFound} {
+		if _, err := CreateNoteAtPath(db, path, req); !errors.Is(err, want) {
+			t.Errorf("%s: got %v, want %v", path, err, want)
+		}
+	}
+	var persisted []NoteEntity
+	if err := db.Find(&persisted).Error; err != nil || len(persisted) != 1 || persisted[0].FolderID != 3 {
+		t.Fatalf("persisted notes: %+v, %v", persisted, err)
+	}
 }
 
 func TestListFolderTreePreservesNestedNotesAndOrdering(t *testing.T) {

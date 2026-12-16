@@ -71,6 +71,7 @@ export const baseApi = createApi({
     "LocationTag",
     "Fuel",
     "Diary",
+    "Calendar",
     "Channels",
     "Videos",
     "Tags",

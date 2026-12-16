@@ -4,6 +4,7 @@ import {
   FitnessCenter,
   Note,
   CalendarToday,
+  CalendarMonth,
   Assignment,
   Euro,
   SportsMma,
@@ -30,6 +31,7 @@ export const NAV_SECTIONS: NavSection[] = [
     title: "More tools",
     items: [
       { path: "/map", label: "Map", icon: Home },
+      { path: "/calendar", label: "Calendar", icon: CalendarMonth },
       { path: "/search", label: "Marketplace search", icon: Search },
       { path: "/fantacalcio", label: "Fantacalcio", icon: SportsSoccer },
       { path: "/telegram-test", label: "Telegram test", icon: NotificationsOutlined, roles: ["Admin"] },

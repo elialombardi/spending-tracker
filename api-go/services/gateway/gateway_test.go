@@ -55,6 +55,8 @@ func TestGatewayForwardsDomainRequests(t *testing.T) {
 		{http.MethodGet, "/api/youtube/oauth/callback?code=a%2Bb", integrations},
 		{http.MethodPost, "/api/fantacalcio/42/actions", integrations},
 		{http.MethodPost, "/api/telegram/test", integrations},
+		{http.MethodGet, "/api/calendar-telegram/link", integrations},
+		{http.MethodPut, "/api/calendar/events/1", productivity},
 		{http.MethodGet, "/api/reports-unknown", ""},
 		{http.MethodGet, "/api/v1/auth-other", ""},
 	} {

@@ -36,13 +36,17 @@ func New(token, chatID string) (*Client, error) {
 }
 
 func (c *Client) Send(ctx context.Context, text string) error {
+	return c.SendTo(ctx, c.chatID, text)
+}
+
+func (c *Client) SendTo(ctx context.Context, chatID, text string) error {
 	var result struct {
 		OK bool `json:"ok"`
 	}
 	err := c.request(ctx, "sendMessage", struct {
 		ChatID string `json:"chat_id"`
 		Text   string `json:"text"`
-	}{c.chatID, text}, &result)
+	}{chatID, text}, &result)
 	if err != nil {
 		return err
 	}

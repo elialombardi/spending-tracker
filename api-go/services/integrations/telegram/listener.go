@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-func (c *Client) StartListener(ctx context.Context, createNote noteCreator) (<-chan struct{}, error) {
+func (c *Client) StartListener(ctx context.Context, createNote noteCreator, link func(context.Context, string, string) error) (<-chan struct{}, error) {
 	if c == nil {
 		return nil, errors.New("Telegram listener requires TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID")
 	}
@@ -29,7 +29,8 @@ func (c *Client) StartListener(ctx context.Context, createNote noteCreator) (<-c
 					Message struct {
 						Text string `json:"text"`
 						Chat struct {
-							ID int64 `json:"id"`
+							ID   int64  `json:"id"`
+							Type string `json:"type"`
 						} `json:"chat"`
 					} `json:"message"`
 				} `json:"result"`
@@ -54,11 +55,24 @@ func (c *Client) StartListener(ctx context.Context, createNote noteCreator) (<-c
 			}
 			for _, update := range updates.Result {
 				offset = update.ID + 1
-				if update.Message.Chat.ID != chatID {
-					continue
-				}
 				text := strings.TrimSpace(update.Message.Text)
 				command, args, _ := strings.Cut(text, " ")
+				chat := update.Message.Chat
+				if command == "/calendar" && chat.Type == "private" && chat.ID > 0 {
+					id := strconv.FormatInt(chat.ID, 10)
+					reply := "Calendar linked. You can now set personal reminders."
+					if err := link(ctx, args, id); err != nil {
+						log.Printf("Telegram calendar link: %v", err)
+						reply = "Unable to link. Check that this chat is not already linked and request a fresh code."
+					}
+					if err := c.SendTo(ctx, id, reply); err != nil {
+						log.Printf("Telegram calendar reply: %v", err)
+					}
+					continue
+				}
+				if chat.ID != chatID {
+					continue
+				}
 				switch {
 				case text == "/update_dns" || text == "update_dns":
 					if err := c.handleUpdateDNS(ctx); err != nil {

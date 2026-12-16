@@ -13,6 +13,7 @@ import (
 	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/services/integrations/fantacalcio"
 	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/services/integrations/marketplace"
 	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/services/integrations/youtube"
+	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/services/productivity/calendar"
 	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/services/productivity/diary"
 	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/services/productivity/locations"
 	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/services/productivity/notes"
@@ -43,6 +44,9 @@ func Run(db *gorm.DB) error {
 		&workouts.Workout{},
 		&workouts.WorkoutSession{},
 		&diary.DiaryEntry{},
+		&calendar.CalendarEvent{},
+		&calendar.CalendarParticipant{},
+		&calendar.CalendarLink{},
 		&boxing_events.BoxingEvent{},
 		&fuel.FuelRecord{},
 		&fuel.FuelStats{},

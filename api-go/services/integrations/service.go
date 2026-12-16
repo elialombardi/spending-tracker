@@ -11,9 +11,11 @@ import (
 	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/services/identity/user"
 	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/services/integrations/boxing_events"
 	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/services/integrations/fantacalcio"
+	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/services/integrations/jobs"
 	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/services/integrations/marketplace"
 	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/services/integrations/telegram"
 	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/services/integrations/youtube"
+	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/services/productivity/calendar"
 	"github.com/elialombardi/spending-tracker/api-go/spending-tracker.go/services/productivity/notes"
 	"github.com/gofiber/fiber/v3"
 	"gorm.io/gorm"
@@ -70,14 +72,22 @@ func Register(app *fiber.App, database *gorm.DB, authenticate *user.AuthMiddlewa
 	fantasy.RegisterRoutes(app, authenticate)
 
 	var schedules []<-chan struct{}
+	calendar.RegisterTelegram(app, database, authenticate, listenerEnabled, client != nil)
 	if listenerEnabled {
 		done, err := client.StartListener(ctx, func(ctx context.Context, path string, req notes.CreateNoteRequest) (*notes.NoteResponse, error) {
 			return notes.CreateNoteAtPath(database.WithContext(ctx), path, req)
+		}, func(ctx context.Context, code, chat string) error {
+			return calendar.Link(database.WithContext(ctx), code, chat)
 		})
 		if err != nil {
 			return nil, err
 		}
 		schedules = append(schedules, done)
+	}
+	if client != nil {
+		schedules = append(schedules, jobs.Start(ctx, 15*time.Second, func(ctx context.Context) {
+			calendar.Deliver(ctx, database, client.SendTo)
+		}))
 	}
 	schedules = append(schedules, fantasy.StartBackgroundSync(ctx))
 	stopYoutubeCancellation := context.AfterFunc(ctx, video.Cancel)

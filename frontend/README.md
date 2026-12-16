@@ -10,7 +10,7 @@ src/
   domains/
     identity/           sign-in/session, users, registered devices
     finance/            Money reports and Fuel Manager
-    productivity/       Notes, Diary, locations, Tasks, workouts, cognitive training
+    productivity/       Calendar, Notes, Diary, locations, Tasks, workouts, cognitive training
     integrations/       Boxing, YouTube, marketplace search, Fantacalcio
   shared/               HTTP and RTK Query infrastructure, config, theme, common UI
 ```
@@ -107,6 +107,24 @@ The backend encrypts authenticator secrets with a key derived from
 it is at least 32 bytes. Keep the chosen key stable across restarts and
 replicas. Use a separate `MFA_ENCRYPTION_KEY` before enrollment if you expect
 to rotate the JWT signing key.
+
+## Calendar and personal Telegram reminders
+
+Open **More tools → Calendar**. Times use the browser's local time zone.
+Events are private unless the owner adds usernames. Participants can edit
+details and leave; only the owner can manage sharing or delete for everyone.
+The phrase above the calendar rotates at local midnight.
+
+Configure `TELEGRAM_BOT_TOKEN`, a numeric `TELEGRAM_CHAT_ID` for the existing
+bot commands, and `TELEGRAM_LISTENER_ENABLED=true` on the integrations service.
+Run only one listener for the bot. Each user selects **Link Telegram for
+reminders** and sends the single-use command to the bot in a private chat
+within ten minutes. Calendar notifications never fall back to the global chat.
+
+Set your own reminder per event, from 0 (at start) to 40320 minutes (28 days)
+beforehand, or leave it blank for none. The server checks every 15 seconds
+and retries failed sends until one minute after the start. Unlinking clears
+your reminders without changing shared events.
 
 ## Testing Telegram notifications
 

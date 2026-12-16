@@ -21,7 +21,7 @@ func TestListenerDispatchAndOffset(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
-	polls, replies, created := 0, 0, 0
+	polls, replies, created, linked := 0, 0, 0, 0
 	client.http.Transport = roundTripFunc(func(r *http.Request) (*http.Response, error) {
 		body := `{"ok":true}`
 		switch r.URL.Path {
@@ -38,15 +38,26 @@ func TestListenerDispatchAndOffset(t *testing.T) {
 					{"update_id":12,"message":{"chat":{"id":42},"text":"update_dns"}},
 					{"update_id":13,"message":{"chat":{"id":42},"text":"/update_dns"}},
 					{"update_id":14,"message":{"chat":{"id":43},"text":"/add_note diary Work | Unauthorized"}},
-					{"update_id":15,"message":{"chat":{"id":42},"text":"/add_note diary Home/Trips | Walk\nFirst line\nSecond line"}}]}`
+					{"update_id":15,"message":{"chat":{"id":42},"text":"/add_note diary Home/Trips | Walk\nFirst line\nSecond line"}},
+					{"update_id":16,"message":{"chat":{"id":44,"type":"group"},"text":"/calendar ignored"}},
+					{"update_id":17,"message":{"chat":{"id":43,"type":"private"},"text":"/calendar code"}}]}`
 			} else {
-				if payload.Offset != 16 {
-					t.Errorf("next offset = %d, want 16", payload.Offset)
+				if payload.Offset != 18 {
+					t.Errorf("next offset = %d, want 18", payload.Offset)
 				}
 				cancel()
 				return nil, context.Canceled
 			}
 		case "/bot123:test/sendMessage":
+			var msg struct {
+				ChatID string `json:"chat_id"`
+			}
+			if err := json.NewDecoder(r.Body).Decode(&msg); err != nil {
+				t.Error(err)
+			}
+			if (replies < 3 && msg.ChatID != "42") || (replies == 3 && msg.ChatID != "43") {
+				t.Errorf("unexpected reply destination: %s", msg.ChatID)
+			}
 			replies++
 		default:
 			return nil, fmt.Errorf("unexpected method %s", r.URL.Path)
@@ -59,6 +70,12 @@ func TestListenerDispatchAndOffset(t *testing.T) {
 			t.Errorf("unexpected note: %s %+v", path, req)
 		}
 		return &notes.NoteResponse{ID: 1, Type: req.Type}, nil
+	}, func(_ context.Context, code, chat string) error {
+		linked++
+		if code != "code" || chat != "43" {
+			t.Errorf("unexpected link %s for %s", code, chat)
+		}
+		return nil
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -68,8 +85,8 @@ func TestListenerDispatchAndOffset(t *testing.T) {
 	case <-time.After(3 * time.Second):
 		t.Fatal("listener did not stop")
 	}
-	if polls != 2 || replies != 3 || created != 1 {
-		t.Fatalf("got %d polls, %d replies, %d notes; want 2, 3, 1", polls, replies, created)
+	if polls != 2 || replies != 4 || created != 1 || linked != 1 {
+		t.Fatalf("got %d polls, %d replies, %d notes, %d links; want 2, 4, 1, 1", polls, replies, created, linked)
 	}
 }
 

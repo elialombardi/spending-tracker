@@ -21,6 +21,7 @@ test('domain routes preserve deep links and admin-only access', async () => {
 
         assert.equal(match(reader, '/').props.to, '/map')
         assert.equal(match(admin, '/').props.to, '/tasks')
+        assert.ok(match(reader, '/calendar'))
         for (const path of ['/tasks', '/users', '/dashboard', '/fuel-manager', '/admin/tags', '/telegram-test']) {
             assert.equal(match(writer, path), undefined, path)
             assert.ok(match(admin, path), path)
@@ -89,7 +90,7 @@ test('sidebar prioritizes the main tools and collapses secondary navigation', as
 
         const reader = render(false, '/map')
         assert.deepEqual([...reader.matchAll(/<a [^>]*href="([^"]+)"/g)].map(match => match[1]), [
-            '/map', '/search', '/fantacalcio', '/cognitive', '/workout',
+            '/map', '/calendar', '/search', '/fantacalcio', '/cognitive', '/workout',
         ])
         assert.match(reader, /<a (?=[^>]*aria-current="page")(?=[^>]*href="\/map")[^>]*>/)
     } finally {

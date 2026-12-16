@@ -7,6 +7,7 @@ const CognitiveTraining = lazy(() => import('./cognitive/CognitiveTraining'));
 const WorkoutPage = lazy(() => import('./workouts/WorkoutPage'));
 const NotesPage = lazy(() => import('./notes/NotesPage'));
 const DiaryPage = lazy(() => import('./diary/DiaryPage'));
+const CalendarPage = lazy(() => import('./calendar/CalendarPage'));
 const TasksPage = lazy(() => import('./tasks/TasksPage'));
 
 export function productivityRoutes(canWrite: boolean): AppRoute[] {
@@ -16,6 +17,7 @@ export function productivityRoutes(canWrite: boolean): AppRoute[] {
     { path: '/workout', element: createElement(WorkoutPage) },
     { path: '/notes', element: createElement(NotesPage, { canWrite }) },
     { path: '/diary', element: createElement(DiaryPage) },
+    { path: '/calendar', element: createElement(CalendarPage) },
     { path: '/tasks', element: createElement(TasksPage), adminOnly: true },
     { path: '/admin/tags', element: createElement(TagsPage, { canWrite }), adminOnly: true },
   ];

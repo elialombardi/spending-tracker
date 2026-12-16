@@ -15,6 +15,8 @@ import Delete from '@mui/icons-material/Delete';
 import FitnessCenter from '@mui/icons-material/FitnessCenter';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import WorkoutActions from './WorkoutActions';
+import ExerciseGuide from './ExerciseGuide';
+import { needsGuide } from '../exerciseGuides';
 
 // Utility function to format duration
 function formatDuration(seconds) {
@@ -234,6 +236,11 @@ export default function WorkoutAssembly({
                         <Delete />
                       </IconButton>
                     </ListItemSecondaryAction>
+                  </Box>
+                  <Box sx={{ display: 'flex', flexWrap: 'wrap' }}>
+                    {sess.timers?.filter(needsGuide).map((timer, i) => (
+                      <ExerciseGuide key={timer.id ?? i} timer={timer} />
+                    ))}
                   </Box>
                 </ListItem>
               );

@@ -8,6 +8,7 @@ import { WorkoutComplete } from './player/WorkoutComplete';
 import { WorkoutDisplay } from './player/WorkoutDisplay';
 import { WorkoutProgress } from './player/WorkoutProgress';
 import { WorkoutActionTypes } from './player/types';
+import { needsGuide } from '../exerciseGuides';
 
 export default function WorkoutPlayer({ workout, onFinish }) {
   const stepsSequence = useWorkoutSteps(workout);
@@ -67,7 +68,9 @@ export default function WorkoutPlayer({ workout, onFinish }) {
         userSelect: 'none',
       }}
     >
-      <WorkoutHeader workoutName={workout?.name} onFinish={onFinish} />
+      <WorkoutHeader workoutName={workout?.name} onFinish={onFinish}
+        timer={!isCompleted && currentStep.timer && needsGuide(currentStep.timer) ? currentStep.timer : null}
+        onPause={() => { if (isActive) togglePlay(); }} />
 
       {isCompleted ? (
         <WorkoutComplete onFinish={onFinish} />

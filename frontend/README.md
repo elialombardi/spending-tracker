@@ -352,6 +352,23 @@ Changing a folder's type or moving an item never clears its hidden fields.
 Switch back to recover diary content/style, task descriptions/end dates, and
 completion state. End dates do not send reminders.
 
+## Exercise guides
+
+In **Current Workout**, select an exercise to see its illustrated guide or review
+an unfamiliar title. In the player, **Guide** pauses the timer until you press
+Play. Use **Session Library → Edit → Edit timer** to add notes and an optional
+HTTPS image link. Custom images load only on request. Custom and imported content is
+not verified; check unfamiliar movements with a qualified trainer before trying them.
+
+**Browse wger library** in Edit Timer lets you search in English or Italian,
+inspect a community reference and use its title. Review existing notes and images
+before saving a changed title. Opening **Review** for a timer without a built-in
+guide looks up the title locally in wger's public catalog. A unique exact match
+loads the reference and any available eligible images. Otherwise choose the
+correct variation yourself. Built-in guides offer wger as an optional lookup.
+Search terms and notes are not sent to wger. Requests for details and images
+identify the public exercise to wger. This requires internet access, not an API key.
+
 ## Workout import
 
 In **Workout Builder → Import workout**, enter your workout specifics and choose
@@ -367,6 +384,9 @@ Sessions and timers run in array order. Durations are whole seconds. Preparation
 runs once per session. Each cycle repeats the timers for the given number of
 rounds, with a rest between cycles. Use zero for no preparation or cycle rest.
 Timer durations, rounds and cycles must be positive. Color is optional.
+Timers also accept optional `description` (plain text, up to 1,000 characters)
+and `imageUrl` (HTTPS, up to 2,048 characters). Deploy the API with the timer
+model migration before using these fields.
 The import accepts up to 10,000 timer intervals including repetitions.
 
 ## Date pickers

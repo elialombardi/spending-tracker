@@ -82,6 +82,7 @@ export default function TimerList({ timers, onUpdateTimers }) {
                 <IconButton
                   size="small"
                   color="primary"
+                  aria-label={`Edit timer ${timer.name}`}
                   onClick={() => setEditingTimer(timer)}
                 >
                   <Edit fontSize="small" />

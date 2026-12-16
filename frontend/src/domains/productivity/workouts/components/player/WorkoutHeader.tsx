@@ -1,7 +1,8 @@
 import { Box, Button, Typography } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import ExerciseGuide from '../ExerciseGuide';
 
-export function WorkoutHeader({ workoutName, onFinish }) {
+export function WorkoutHeader({ workoutName, onFinish, timer, onPause }) {
   return (
     <Box
       sx={{
@@ -41,7 +42,7 @@ export function WorkoutHeader({ workoutName, onFinish }) {
         {workoutName || 'Workout'}
       </Typography>
 
-      <Box />
+      {timer && <ExerciseGuide timer={timer} onPause={onPause} />}
     </Box>
   );
 }

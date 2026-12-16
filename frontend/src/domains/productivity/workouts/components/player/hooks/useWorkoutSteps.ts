@@ -29,6 +29,7 @@ export function useWorkoutSteps(workout) {
               round: r,
               totalRounds: session.rounds,
               timerName: t.name,
+              timer: t,
               duration: t.duration,
               color: t.color || '#3b82f6',
             });

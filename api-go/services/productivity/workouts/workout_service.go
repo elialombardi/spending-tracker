@@ -33,6 +33,21 @@ func NewWorkoutService(db *gorm.DB) WorkoutService {
 
 // --- Session Logic ---
 
+func sessionTimers(sessionID uint, inputs []CreateTimerRequest) []Timer {
+	timers := make([]Timer, len(inputs))
+	for i, t := range inputs {
+		timers[i] = Timer{
+			SessionID:   sessionID,
+			Name:        t.Name,
+			Duration:    t.Duration,
+			Color:       t.Color,
+			Description: t.Description,
+			ImageURL:    t.ImageURL,
+		}
+	}
+	return timers
+}
+
 func (s *workoutService) CreateSession(req *CreateSessionRequest) (*SessionResponse, error) {
 	session := Session{
 		Name:                 req.Name,
@@ -40,14 +55,7 @@ func (s *workoutService) CreateSession(req *CreateSessionRequest) (*SessionRespo
 		Cycles:               req.Cycles,
 		CycleRestDuration:    req.CycleRestDuration,
 		RoundPrepareDuration: req.RoundPrepareDuration,
-	}
-
-	for _, t := range req.Timers {
-		session.Timers = append(session.Timers, Timer{
-			Name:     t.Name,
-			Duration: t.Duration,
-			Color:    t.Color,
-		})
+		Timers:               sessionTimers(0, req.Timers),
 	}
 
 	if err := s.db.Create(&session).Error; err != nil {
@@ -100,16 +108,7 @@ func (s *workoutService) UpdateSession(id uint, req *UpdateSessionRequest) (*Ses
 			if err := tx.Where("session_id = ?", session.ID).Delete(&Timer{}).Error; err != nil {
 				return err
 			}
-			newTimers := make([]Timer, len(req.Timers))
-			for i, t := range req.Timers {
-				newTimers[i] = Timer{
-					SessionID: session.ID,
-					Name:      t.Name,
-					Duration:  t.Duration,
-					Color:     t.Color,
-				}
-			}
-			session.Timers = newTimers
+			session.Timers = sessionTimers(session.ID, req.Timers)
 		}
 
 		return tx.Save(&session).Error
@@ -300,13 +299,15 @@ func mapSessionToResponse(s *Session) *SessionResponse {
 	timers := make([]TimerResponse, len(s.Timers))
 	for i, t := range s.Timers {
 		timers[i] = TimerResponse{
-			ID:        t.ID,
-			SessionID: t.SessionID,
-			Name:      t.Name,
-			Duration:  t.Duration,
-			Color:     t.Color,
-			CreatedAt: t.CreatedAt,
-			UpdatedAt: t.UpdatedAt,
+			ID:          t.ID,
+			SessionID:   t.SessionID,
+			Name:        t.Name,
+			Duration:    t.Duration,
+			Color:       t.Color,
+			Description: t.Description,
+			ImageURL:    t.ImageURL,
+			CreatedAt:   t.CreatedAt,
+			UpdatedAt:   t.UpdatedAt,
 		}
 	}
 

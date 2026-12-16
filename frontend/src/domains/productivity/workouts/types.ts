@@ -4,6 +4,8 @@ export interface Timer {
   name: string;
   duration: number;
   color?: string;
+  description?: string;
+  imageUrl?: string;
 }
 
 export interface PaginatedResponse<T> {

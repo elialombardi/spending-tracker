@@ -56,11 +56,13 @@ func TestImportWorkout(t *testing.T) {
 	}
 	const body = `{"name":"Intervals","sessions":[
 		{"name":"Start","rounds":3,"cycles":2,"roundPrepareDuration":10,"CycleRestDuration":60,
-		"timers":[{"name":"Work","duration":30,"color":"#ef4444"},{"name":"Rest","duration":15}]},
+		"timers":[{"name":"Work","duration":30,"color":"#ef4444","description":"Trainer notes","imageUrl":"https://example.org/demo.png"},{"name":"Rest","duration":15}]},
 		{"name":"End","rounds":1,"cycles":1,"timers":[{"name":"Walk","duration":45}]}]}`
 	post(strings.Replace(body, `"duration":45`, `"duration":0`, 1), 422)
 	post(strings.Replace(body, `"rounds":3`, `"rounds":2500`, 1), 422)
 	post(strings.Replace(body, `"Walk"`, `"  "`, 1), 422)
+	post(strings.Replace(body, `https://`, `http://`, 1), 422)
+	post(strings.Replace(body, `Trainer notes`, strings.Repeat("a", 1001), 1), 422)
 	post(strings.Replace(body, `"duration":45`, `"seconds":45`, 1), 400)
 	post(body+body, 400)
 
@@ -84,8 +86,24 @@ func TestImportWorkout(t *testing.T) {
 	s := w.Sessions[0]
 	if s.Name != "Start" || s.Rounds != 3 || s.Cycles != 2 || s.RoundPrepareDuration != 10 ||
 		s.CycleRestDuration != 60 || len(s.Timers) != 2 || s.Timers[0].Color != "#ef4444" ||
-		s.Timers[0].Duration != 30 || s.Timers[1].Name != "Rest" {
+		s.Timers[0].Duration != 30 || s.Timers[1].Name != "Rest" ||
+		s.Timers[0].Description != "Trainer notes" || s.Timers[0].ImageURL != "https://example.org/demo.png" {
 		t.Fatalf("unexpected session: %+v", s)
+	}
+	service := NewWorkoutService(db)
+	_, err := service.UpdateSession(s.ID, &UpdateSessionRequest{Timers: []CreateTimerRequest{
+		{Name: "Work", Duration: 30, Description: "Revised", ImageURL: "https://example.org/new.png"},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	reloaded, err := service.GetWorkoutByID(w.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	timers := reloaded.Sessions[0].Timers
+	if len(timers) != 1 || timers[0].Description != "Revised" || timers[0].ImageURL != "https://example.org/new.png" {
+		t.Fatalf("updated guide not persisted: %+v", timers)
 	}
 }
 

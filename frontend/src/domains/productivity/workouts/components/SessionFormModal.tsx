@@ -123,6 +123,8 @@ export default function SessionFormModal({ open, onClose, onSaveSession, initial
           name: t.name,
           duration: t.duration,
           color: t.color,
+          description: t.description,
+          imageUrl: t.imageUrl,
         })),
       };
 

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Box, Button, TextField } from '@mui/material';
 import Add from '@mui/icons-material/Add';
+import { exerciseNames } from '../exerciseGuides';
 
 export default function TimerInputRow({ onAddTimer }) {
   const [name, setName] = useState('');
@@ -21,7 +22,11 @@ export default function TimerInputRow({ onAddTimer }) {
         onChange={(e) => setName(e.target.value)}
         size="small"
         sx={{ flexGrow: 1 }}
+        slotProps={{ htmlInput: { list: 'new-exercise-names' } }}
       />
+      <datalist id="new-exercise-names">
+        {exerciseNames.map(title => <option key={title} value={title} />)}
+      </datalist>
       <TextField
         label="Duration (s)"
         type="number"

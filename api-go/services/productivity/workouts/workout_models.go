@@ -24,13 +24,15 @@ func (Session) TableName() string { return "sessions" }
 
 // Timer represents an individual interval step inside a session
 type Timer struct {
-	ID        uint      `gorm:"primaryKey" json:"id"`
-	SessionID uint      `gorm:"not null;index" json:"session_id"`
-	Name      string    `gorm:"type:varchar(100);not null" json:"name"`
-	Duration  int       `gorm:"not null" json:"duration"` // Duration in seconds
-	Color     string    `gorm:"type:varchar(10)" json:"color"`
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
+	ID          uint      `gorm:"primaryKey" json:"id"`
+	SessionID   uint      `gorm:"not null;index" json:"session_id"`
+	Name        string    `gorm:"type:varchar(100);not null" json:"name"`
+	Duration    int       `gorm:"not null" json:"duration"` // Duration in seconds
+	Color       string    `gorm:"type:varchar(10)" json:"color"`
+	Description string    `gorm:"type:varchar(1000)" json:"description"`
+	ImageURL    string    `gorm:"type:varchar(2048)" json:"imageUrl"`
+	CreatedAt   time.Time `json:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at"`
 }
 
 func (Timer) TableName() string { return "timers" }

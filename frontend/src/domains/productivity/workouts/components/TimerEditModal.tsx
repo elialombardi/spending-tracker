@@ -1,5 +1,5 @@
 // components/TimerEditModal.jsx
-import { useState, useEffect, useRef } from 'react';
+import { useState } from 'react';
 import {
   Button,
   Dialog,
@@ -12,35 +12,21 @@ import {
   Typography,
 } from '@mui/material';
 import { secondsToTime, timeToSeconds, isValidTimeFormat } from '../times';
+import { exerciseNames, validImageUrl } from '../exerciseGuides';
+import ExerciseGuide from './ExerciseGuide';
+import WgerLibrary from './WgerLibrary';
 
 const COLOR_OPTIONS = ['#f59e0b', '#ef4444', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899'];
 
 export default function TimerEditModal({ open, timer, onClose, onSave }) {
-  const [name, setName] = useState('');
-  const [duration, setDuration] = useState('');
-  const [color, setColor] = useState('#3b82f6');
+  const [name, setName] = useState(timer.name);
+  const [duration, setDuration] = useState(() => secondsToTime(timer.duration));
+  const [color, setColor] = useState(timer.color || '#3b82f6');
   const [error, setError] = useState('');
-
-  // Use refs to track previous values to avoid unnecessary updates
-  const prevTimerRef = useRef(timer);
-  const prevOpenRef = useRef(open);
-
-  // Reset form when a new timer is selected or modal opens
-  useEffect(() => {
-    const timerChanged = timer?.id !== prevTimerRef.current?.id;
-    const modalJustOpened = open && !prevOpenRef.current;
-    
-    if (timer && (timerChanged || modalJustOpened)) {
-      setName(timer.name || '');
-      setDuration(secondsToTime(timer.duration || 0));
-      setColor(timer.color || '#3b82f6');
-      setError('');
-    }
-    
-    // Update refs for next comparison
-    prevTimerRef.current = timer;
-    prevOpenRef.current = open;
-  }, [timer, open]);
+  const [description, setDescription] = useState(timer.description ?? '');
+  const [imageUrl, setImageUrl] = useState(timer.imageUrl ?? '');
+  const [browse, setBrowse] = useState(false);
+  const invalidImage = imageUrl.trim() !== '' && !validImageUrl(imageUrl.trim());
 
   const handleSave = () => {
     // Validate the time format
@@ -66,6 +52,8 @@ export default function TimerEditModal({ open, timer, onClose, onSave }) {
       name: name.trim(),
       duration: durationInSeconds,
       color,
+      description: description.trim(),
+      imageUrl: imageUrl.trim(),
     });
     onClose();
   };
@@ -101,7 +89,25 @@ export default function TimerEditModal({ open, timer, onClose, onSave }) {
             fullWidth
             size="small"
             error={!!error && !name.trim()}
+            slotProps={{ htmlInput: { list: 'exercise-names' } }}
+            helperText="Choose an illustrated exercise or type a custom title."
           />
+          <datalist id="exercise-names">
+            {exerciseNames.map(title => <option key={title} value={title} />)}
+          </datalist>
+          <Button variant="outlined" onClick={() => setBrowse(true)}>Browse wger library</Button>
+          {browse && (
+            <Dialog open fullWidth maxWidth="xs" onClose={() => setBrowse(false)}>
+              <DialogTitle>wger exercise library</DialogTitle>
+              <DialogContent sx={{ overflowWrap: 'anywhere' }}>
+                <WgerLibrary title={name} onSelect={title => {
+                  setName(title);
+                  setBrowse(false);
+                }} />
+              </DialogContent>
+              <DialogActions><Button onClick={() => setBrowse(false)}>Cancel</Button></DialogActions>
+            </Dialog>
+          )}
           <TextField
             label="Duration (MM:SS)"
             value={duration}
@@ -113,6 +119,15 @@ export default function TimerEditModal({ open, timer, onClose, onSave }) {
             helperText={error || 'Format: MM:SS (e.g., 01:30 for 90 seconds)'}
              slotProps={{ htmlInput: { pattern: '[0-9]{2}:[0-9]{2}' } }}
           />
+          <TextField label="Exercise notes" multiline minRows={2} maxRows={5} size="small"
+            value={description} onChange={event => setDescription(event.target.value)}
+            slotProps={{ htmlInput: { maxLength: 1000 } }} />
+          <TextField label="Reference image URL" size="small" type="url"
+            placeholder="https://..." error={invalidImage}
+            helperText={invalidImage ? 'Use a valid HTTPS image URL.' : 'Optional. Use a direct link from a source you trust.'}
+            value={imageUrl} onChange={event => setImageUrl(event.target.value)}
+            slotProps={{ htmlInput: { maxLength: 2048 } }} />
+          {name.trim() && <ExerciseGuide timer={{ ...timer, name, description, imageUrl: imageUrl.trim() }} />}
           <Box>
             <Typography variant="caption" color="text.secondary" sx={{ mb: 1, display: 'block' }}>
               Color Badge
@@ -147,7 +162,7 @@ export default function TimerEditModal({ open, timer, onClose, onSave }) {
         <Button 
           onClick={handleSave} 
           variant="contained" 
-          disabled={!name.trim() || !duration || !!error}
+          disabled={!name.trim() || !duration || !!error || invalidImage}
         >
           Save Changes
         </Button>

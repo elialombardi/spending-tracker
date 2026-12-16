@@ -21,6 +21,7 @@ export interface PaginatedResponse<T> {
 export interface Session {
   id?: number;
   name: string;
+  description?: string;
   rounds?: number;
   cycles?: number;
   CycleRestDuration?: number;

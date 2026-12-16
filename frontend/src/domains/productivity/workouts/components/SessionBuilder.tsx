@@ -107,7 +107,9 @@ export default function SessionBuilder({ onStartWorkout }) {
   };
 
   const handleSaveSession = (savedSession) => {
-    const updateSession = (session) => session.id === savedSession.id ? { ...session, ...savedSession } : session;
+    const updateSession = (session) => session.id === savedSession.id
+      ? { ...savedSession, instanceId: session.instanceId }
+      : session;
     setWorkoutSequence(prev => prev.map(updateSession));
     setWorkouts(prev => prev.map(workout => ({
       ...workout, sessions: workout.sessions?.map(updateSession),

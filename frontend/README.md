@@ -384,6 +384,8 @@ Sessions and timers run in array order. Durations are whole seconds. Preparation
 runs once per session. Each cycle repeats the timers for the given number of
 rounds, with a rest between cycles. Use zero for no preparation or cycle rest.
 Timer durations, rounds and cycles must be positive. Color is optional.
+Each session can have a `description` summary (up to 1,000 characters),
+separate from exercise instructions. The workout root only accepts `name` and `sessions`.
 Timers also accept optional `description` (plain text, up to 1,000 characters)
 and `imageUrl` (HTTPS, up to 2,048 characters). Deploy the API with the timer
 model migration before using these fields.

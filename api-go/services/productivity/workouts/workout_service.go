@@ -51,6 +51,7 @@ func sessionTimers(sessionID uint, inputs []CreateTimerRequest) []Timer {
 func (s *workoutService) CreateSession(req *CreateSessionRequest) (*SessionResponse, error) {
 	session := Session{
 		Name:                 req.Name,
+		Description:          req.Description,
 		Rounds:               req.Rounds,
 		Cycles:               req.Cycles,
 		CycleRestDuration:    req.CycleRestDuration,
@@ -89,6 +90,9 @@ func (s *workoutService) UpdateSession(id uint, req *UpdateSessionRequest) (*Ses
 	err := s.db.Transaction(func(tx *gorm.DB) error {
 		if req.Name != nil {
 			session.Name = *req.Name
+		}
+		if req.Description != nil {
+			session.Description = *req.Description
 		}
 		if req.Rounds != nil {
 			session.Rounds = *req.Rounds
@@ -314,6 +318,7 @@ func mapSessionToResponse(s *Session) *SessionResponse {
 	return &SessionResponse{
 		ID:                   s.ID,
 		Name:                 s.Name,
+		Description:          s.Description,
 		Rounds:               s.Rounds,
 		Cycles:               s.Cycles,
 		CycleRestDuration:    s.CycleRestDuration,

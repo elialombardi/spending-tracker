@@ -237,6 +237,11 @@ export default function WorkoutAssembly({
                       </IconButton>
                     </ListItemSecondaryAction>
                   </Box>
+                  {sess.description && (
+                    <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+                      {sess.description}
+                    </Typography>
+                  )}
                   <Box sx={{ display: 'flex', flexWrap: 'wrap' }}>
                     {sess.timers?.filter(needsGuide).map((timer, i) => (
                       <ExerciseGuide key={timer.id ?? i} timer={timer} />

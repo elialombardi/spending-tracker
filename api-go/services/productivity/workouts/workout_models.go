@@ -10,6 +10,7 @@ import (
 type Session struct {
 	ID                   uint           `gorm:"column:id;primaryKey" json:"id"`
 	Name                 string         `gorm:"column:name;type:varchar(100);not null" json:"name"`
+	Description          string         `gorm:"type:varchar(1000)" json:"description"`
 	Rounds               int            `gorm:"column:rounds;not null;default:1" json:"rounds"`
 	Cycles               int            `gorm:"column:cycles;not null;default:1" json:"cycles"`
 	CycleRestDuration    int            `gorm:"column:cycle_rest_duration;not null;default:0" json:"cycle_rest_duration"`

@@ -54,6 +54,7 @@ export default function SessionFormModal({ open, onClose, onSaveSession, initial
   // Initialize state with derived values
   const initialValues = getInitialFormValues(initialData);
   const [sessionName, setSessionName] = useState(initialValues.sessionName);
+  const [description, setDescription] = useState(initialData?.description ?? '');
   const [rounds, setRounds] = useState(initialValues.rounds);
   const [cycles, setCycles] = useState(initialValues.cycles);
   const [cycleRest, setCycleRest] = useState(initialValues.cycleRest);
@@ -70,6 +71,7 @@ export default function SessionFormModal({ open, onClose, onSaveSession, initial
     if (shouldReset) {
       const values = getInitialFormValues(initialData);
       setSessionName(values.sessionName);
+      setDescription(initialData?.description ?? '');
       setRounds(values.rounds);
       setCycles(values.cycles);
       setCycleRest(values.cycleRest);
@@ -115,6 +117,7 @@ export default function SessionFormModal({ open, onClose, onSaveSession, initial
 
       const payload = {
         name: sessionName.trim(),
+        description: description.trim(),
         rounds: Number(rounds),
         cycles: Number(cycles),
         CycleRestDuration: timeToSeconds(cycleRest),
@@ -179,6 +182,15 @@ export default function SessionFormModal({ open, onClose, onSaveSession, initial
             fullWidth
             size="small"
             autoFocus
+          />
+          <TextField
+            label="Session description"
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+            multiline
+            maxRows={5}
+            size="small"
+            slotProps={{ htmlInput: { maxLength: 1000 } }}
           />
 
           <Grid container spacing={2}>

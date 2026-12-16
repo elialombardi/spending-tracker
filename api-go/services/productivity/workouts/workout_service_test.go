@@ -55,7 +55,7 @@ func TestImportWorkout(t *testing.T) {
 		return &workout
 	}
 	const body = `{"name":"Intervals","sessions":[
-		{"name":"Start","rounds":3,"cycles":2,"roundPrepareDuration":10,"CycleRestDuration":60,
+		{"name":"Start","description":"Morning mobility","rounds":3,"cycles":2,"roundPrepareDuration":10,"CycleRestDuration":60,
 		"timers":[{"name":"Work","duration":30,"color":"#ef4444","description":"Trainer notes","imageUrl":"https://example.org/demo.png"},{"name":"Rest","duration":15}]},
 		{"name":"End","rounds":1,"cycles":1,"timers":[{"name":"Walk","duration":45}]}]}`
 	post(strings.Replace(body, `"duration":45`, `"duration":0`, 1), 422)
@@ -63,6 +63,7 @@ func TestImportWorkout(t *testing.T) {
 	post(strings.Replace(body, `"Walk"`, `"  "`, 1), 422)
 	post(strings.Replace(body, `https://`, `http://`, 1), 422)
 	post(strings.Replace(body, `Trainer notes`, strings.Repeat("a", 1001), 1), 422)
+	post(strings.Replace(body, `Morning mobility`, strings.Repeat("a", 1001), 1), 422)
 	post(strings.Replace(body, `"duration":45`, `"seconds":45`, 1), 400)
 	post(body+body, 400)
 
@@ -84,7 +85,7 @@ func TestImportWorkout(t *testing.T) {
 		t.Fatalf("unexpected workout: %+v", w)
 	}
 	s := w.Sessions[0]
-	if s.Name != "Start" || s.Rounds != 3 || s.Cycles != 2 || s.RoundPrepareDuration != 10 ||
+	if s.Name != "Start" || s.Description != "Morning mobility" || s.Rounds != 3 || s.Cycles != 2 || s.RoundPrepareDuration != 10 ||
 		s.CycleRestDuration != 60 || len(s.Timers) != 2 || s.Timers[0].Color != "#ef4444" ||
 		s.Timers[0].Duration != 30 || s.Timers[1].Name != "Rest" ||
 		s.Timers[0].Description != "Trainer notes" || s.Timers[0].ImageURL != "https://example.org/demo.png" {
@@ -102,8 +103,20 @@ func TestImportWorkout(t *testing.T) {
 		t.Fatal(err)
 	}
 	timers := reloaded.Sessions[0].Timers
+	if reloaded.Sessions[0].Description != "Morning mobility" {
+		t.Fatal("timer edit overwrote the session description")
+	}
 	if len(timers) != 1 || timers[0].Description != "Revised" || timers[0].ImageURL != "https://example.org/new.png" {
 		t.Fatalf("updated guide not persisted: %+v", timers)
+	}
+	for _, description := range []string{"Updated session", ""} {
+		if _, err := service.UpdateSession(s.ID, &UpdateSessionRequest{Description: &description}); err != nil {
+			t.Fatal(err)
+		}
+		got, err := service.GetSessionByID(s.ID)
+		if err != nil || got.Description != description || got.Timers[0].Description != "Revised" {
+			t.Fatalf("session description update: %+v, %v", got, err)
+		}
 	}
 }
 

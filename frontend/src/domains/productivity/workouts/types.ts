@@ -22,6 +22,7 @@ export interface Session {
   rounds?: number;
   cycles?: number;
   CycleRestDuration?: number;
+  roundPrepareDuration?: number;
   timers: Timer[];
 }
 
@@ -31,3 +32,5 @@ export interface Workout {
   sessions?: Session[];
   sessionIds?: number[];
 }
+
+export type ImportedWorkout = Required<Pick<Workout, 'id' | 'name' | 'sessions'>>;

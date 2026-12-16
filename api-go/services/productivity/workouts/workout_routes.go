@@ -30,6 +30,7 @@ func (h *WorkoutHandler) RegisterRoutes(app *fiber.App, authMiddleware *user.Aut
 
 	workouts := api.Group("/workouts", authMiddleware.Authenticate)
 	workouts.Post("/", h.CreateWorkout)
+	workouts.Post("/import", h.ImportWorkout)
 	workouts.Get("/", h.ListWorkouts)
 	workouts.Get("/:id", h.GetWorkoutByID)
 	workouts.Put("/:id", h.UpdateWorkout)

@@ -9,12 +9,15 @@ import {
   Button,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
+import ContentPasteIcon from '@mui/icons-material/ContentPaste';
 
 export default function WorkoutHeader({
   selectedWorkoutId,
   workouts = [],
   onSelectWorkout,
   onOpenCreateModal,
+  onImport,
+  importDisabled,
 }) {
   return (
     <Stack
@@ -26,7 +29,7 @@ export default function WorkoutHeader({
         Workout Builder
       </Typography>
 
-      <Stack direction="row" spacing={2} >
+      <Stack direction="row" spacing={2} useFlexGap sx={{ flexWrap: 'wrap' }}>
         <FormControl size="small" sx={{ minWidth: 200 }}>
           <InputLabel id="workout-select-label">Load Saved Workout</InputLabel>
           <Select
@@ -52,6 +55,9 @@ export default function WorkoutHeader({
           onClick={onOpenCreateModal}
         >
           New Session
+        </Button>
+        <Button variant="outlined" startIcon={<ContentPasteIcon />} onClick={onImport} disabled={importDisabled}>
+          Import workout
         </Button>
       </Stack>
     </Stack>

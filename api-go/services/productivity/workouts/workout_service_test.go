@@ -2,15 +2,20 @@ package workouts
 
 import (
 	"database/sql"
+	"encoding/json"
 	"errors"
+	"net/http/httptest"
+	"strings"
 	"testing"
 
+	"github.com/gofiber/fiber/v3"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 	_ "modernc.org/sqlite"
 )
 
-func TestListSessionsStopsAfterCountFailure(t *testing.T) {
+func workoutTestDB(t *testing.T) *gorm.DB {
+	t.Helper()
 	conn, err := sql.Open("sqlite", ":memory:")
 	if err != nil {
 		t.Fatal(err)
@@ -21,6 +26,71 @@ func TestListSessionsStopsAfterCountFailure(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	return db
+}
+
+func TestImportWorkout(t *testing.T) {
+	db := workoutTestDB(t)
+	if err := db.AutoMigrate(&Session{}, &Timer{}, &Workout{}, &WorkoutSession{}); err != nil {
+		t.Fatal(err)
+	}
+	app := fiber.New()
+	app.Post("/import", NewWorkoutHandler(NewWorkoutService(db)).ImportWorkout)
+	post := func(body string, status int) *WorkoutResponse {
+		t.Helper()
+		res, err := app.Test(httptest.NewRequest("POST", "/import", strings.NewReader(body)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		if res.StatusCode != status {
+			t.Fatalf("got %d, want %d", res.StatusCode, status)
+		}
+		var workout WorkoutResponse
+		if status == 201 {
+			if err := json.NewDecoder(res.Body).Decode(&workout); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return &workout
+	}
+	const body = `{"name":"Intervals","sessions":[
+		{"name":"Start","rounds":3,"cycles":2,"roundPrepareDuration":10,"CycleRestDuration":60,
+		"timers":[{"name":"Work","duration":30,"color":"#ef4444"},{"name":"Rest","duration":15}]},
+		{"name":"End","rounds":1,"cycles":1,"timers":[{"name":"Walk","duration":45}]}]}`
+	post(strings.Replace(body, `"duration":45`, `"duration":0`, 1), 422)
+	post(strings.Replace(body, `"rounds":3`, `"rounds":2500`, 1), 422)
+	post(strings.Replace(body, `"Walk"`, `"  "`, 1), 422)
+	post(strings.Replace(body, `"duration":45`, `"seconds":45`, 1), 400)
+	post(body+body, 400)
+
+	if err := db.Exec(`CREATE TRIGGER reject_workout BEFORE INSERT ON workouts BEGIN SELECT RAISE(ABORT, 'failed'); END`).Error; err != nil {
+		t.Fatal(err)
+	}
+	post(body, 500)
+	for _, model := range []any{&Session{}, &Timer{}, &Workout{}, &WorkoutSession{}} {
+		var count int64
+		if err := db.Unscoped().Model(model).Count(&count).Error; err != nil || count != 0 {
+			t.Fatalf("failed import left %d %T records: %v", count, model, err)
+		}
+	}
+	if err := db.Exec("DROP TRIGGER reject_workout").Error; err != nil {
+		t.Fatal(err)
+	}
+	w := post(body, 201)
+	if w.ID == 0 || w.Name != "Intervals" || len(w.Sessions) != 2 || w.Sessions[1].Name != "End" {
+		t.Fatalf("unexpected workout: %+v", w)
+	}
+	s := w.Sessions[0]
+	if s.Name != "Start" || s.Rounds != 3 || s.Cycles != 2 || s.RoundPrepareDuration != 10 ||
+		s.CycleRestDuration != 60 || len(s.Timers) != 2 || s.Timers[0].Color != "#ef4444" ||
+		s.Timers[0].Duration != 30 || s.Timers[1].Name != "Rest" {
+		t.Fatalf("unexpected session: %+v", s)
+	}
+}
+
+func TestListSessionsStopsAfterCountFailure(t *testing.T) {
+	db := workoutTestDB(t)
 	countErr := errors.New("count unavailable")
 	var pageQueried bool
 	if err := db.Callback().Query().Before("gorm:query").Register("test:fail_count", func(tx *gorm.DB) {

@@ -1,6 +1,6 @@
 import { fetchJSON } from '../../../shared/api/client';
 import { endpoints } from './endpoints';
-import type { Session, Workout, PaginatedResponse } from './types';
+import type { Session, Workout, ImportedWorkout, PaginatedResponse } from './types';
 
 type QueryParams = {
   page?: number
@@ -26,6 +26,7 @@ export const workoutsApi = {
   deleteSession: async (id: number | string) => fetchJSON(endpoints.deleteSession.path.replace(':id', encodeURIComponent(String(id))), { method: 'DELETE' }),
 
   // Workouts
+  importWorkout: async (json: string) => fetchJSON<ImportedWorkout>(endpoints.importWorkout.path, { method: 'POST', body: json }),
   listWorkouts: async (params?: QueryParams) => fetchJSON<PaginatedResponse<Workout>>(`${endpoints.listWorkouts.path}${buildQuery(params)}`),
   getWorkout: async (id: number | string) => fetchJSON<Workout>(endpoints.getWorkout.path.replace(':id', encodeURIComponent(String(id)))),
   createWorkout: async (workout: Workout) => fetchJSON<Workout>(endpoints.createWorkout.path, { method: 'POST', body: JSON.stringify(workout) }),

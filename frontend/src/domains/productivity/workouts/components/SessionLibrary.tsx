@@ -38,12 +38,8 @@ function calculateSessionDuration(session) {
   // Add prepare duration if present
   const prepareDuration = session.roundPrepareDuration || 0;
   
-  // Total rounds including prepare
   const totalRounds = session.rounds;
-  
-  // Calculate total: (prepare + timers per round) * rounds * cycles
-  // Plus cycle rests between cycles
-  const totalWorkDuration = (prepareDuration + durationPerRound) * totalRounds * session.cycles;
+  const totalWorkDuration = prepareDuration + durationPerRound * totalRounds * session.cycles;
   
   // Add cycle rests (between cycles, not after the last one)
   const cycleRestDuration = session.CycleRestDuration || 0;
@@ -192,8 +188,7 @@ export default function SessionLibrary({ sessions, onAddToWorkout, onDeleteSessi
                       <AccessTimeIcon sx={{ fontSize: '0.9rem' }} />
                       <Typography variant="caption"  sx={{ fontWeight: "600" }}>
                         {formatDuration(
-                          (sess.timers?.reduce((sum, t) => sum + (t.duration || 0), 0) || 0) + 
-                          (sess.roundPrepareDuration || 0)
+                          sess.timers?.reduce((sum, t) => sum + (t.duration || 0), 0) || 0
                         )}/round
                       </Typography>
                     </Box>

@@ -352,6 +352,23 @@ Changing a folder's type or moving an item never clears its hidden fields.
 Switch back to recover diary content/style, task descriptions/end dates, and
 completion state. End dates do not send reminders.
 
+## Workout import
+
+In **Workout Builder → Import workout**, enter your workout specifics and choose
+**Copy AI prompt**. Paste the prompt into your AI assistant, then paste its JSON
+response back and choose **Create workout**. This creates a new saved workout
+and new library sessions, leaving existing saved workouts unchanged.
+
+```json
+{"name":"Intervals","sessions":[{"name":"Circuit","rounds":3,"cycles":2,"roundPrepareDuration":10,"CycleRestDuration":60,"timers":[{"name":"March in place","duration":30,"color":"#ef4444"},{"name":"Rest","duration":15,"color":"#10b981"}]}]}
+```
+
+Sessions and timers run in array order. Durations are whole seconds. Preparation
+runs once per session. Each cycle repeats the timers for the given number of
+rounds, with a rest between cycles. Use zero for no preparation or cycle rest.
+Timer durations, rounds and cycles must be positive. Color is optional.
+The import accepts up to 10,000 timer intervals including repetitions.
+
 ## Date pickers
 
 The app root provides a shared MUI X `LocalizationProvider` with `AdapterDateFns`

@@ -41,7 +41,7 @@ function calculateSessionDuration(session) {
   const durationPerRound = session.timers.reduce((sum, timer) => sum + (timer.duration || 0), 0);
   const prepareDuration = session.roundPrepareDuration || 0;
   const totalRounds = session.rounds;
-  const totalWorkDuration = (prepareDuration + durationPerRound) * totalRounds * session.cycles;
+  const totalWorkDuration = prepareDuration + durationPerRound * totalRounds * session.cycles;
   const cycleRestDuration = session.CycleRestDuration || 0;
   const totalRestDuration = cycleRestDuration * Math.max(0, session.cycles - 1);
   

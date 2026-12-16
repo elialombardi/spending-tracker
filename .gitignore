@@ -4,3 +4,4 @@ sqlite-export
 /.env
 /.env.development
 api-go/.env.*
+MOBILE_WORKOUTS.md

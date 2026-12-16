@@ -1,12 +1,55 @@
 package workouts
 
 import (
+	"bytes"
+	"encoding/json"
+	"io"
 	"strconv"
+	"strings"
 
 	"github.com/gofiber/fiber/v3"
 )
 
 // --- Workout Handlers ---
+
+func (h *WorkoutHandler) ImportWorkout(c fiber.Ctx) error {
+	var req ImportWorkoutRequest
+	decoder := json.NewDecoder(bytes.NewReader(c.Body()))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&req); err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"message": "Invalid workout JSON: " + err.Error()})
+	}
+	if decoder.Decode(new(json.RawMessage)) != io.EOF {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"message": "Paste exactly one workout object."})
+	}
+	req.Name = strings.TrimSpace(req.Name)
+	for i := range req.Sessions {
+		session := &req.Sessions[i]
+		session.Name = strings.TrimSpace(session.Name)
+		for j := range session.Timers {
+			timer := &session.Timers[j]
+			timer.Name = strings.TrimSpace(timer.Name)
+		}
+	}
+	if err := h.validate.Struct(&req); err != nil {
+		return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{"message": err.Error()})
+	}
+
+	// The player expands all repetitions into an in-memory list before playback.
+	remaining := 10000
+	for _, session := range req.Sessions {
+		if session.Rounds > remaining/session.Cycles/len(session.Timers) {
+			return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{"message": "A workout can contain at most 10,000 timer intervals including repetitions."})
+		}
+		remaining -= session.Rounds * session.Cycles * len(session.Timers)
+	}
+
+	resp, err := h.service.ImportWorkout(&req)
+	if err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"message": err.Error()})
+	}
+	return c.Status(fiber.StatusCreated).JSON(resp)
+}
 
 func (h *WorkoutHandler) CreateWorkout(c fiber.Ctx) error {
 	var req CreateWorkoutRequest

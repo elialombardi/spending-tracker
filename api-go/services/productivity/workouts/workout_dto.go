@@ -2,6 +2,11 @@ package workouts
 
 import "time"
 
+type ImportWorkoutRequest struct {
+	Name     string                 `json:"name" validate:"required,max=150"`
+	Sessions []CreateSessionRequest `json:"sessions" validate:"required,min=1,dive"`
+}
+
 // CreateWorkoutRequest represents payload to assemble an ordered set of sessions into a workout
 type CreateWorkoutRequest struct {
 	Name       string `json:"name" validate:"required,min=1,max=150"`

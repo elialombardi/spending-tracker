@@ -4,6 +4,8 @@ import { Grid, CircularProgress, Box, Alert } from '@mui/material';
 import { workoutsApi } from '../api';
 
 import WorkoutHeader from './WorkoutHeader';
+import WorkoutImportDialog from './WorkoutImportDialog';
+import type { ImportedWorkout, Workout } from '../types';
 import SessionFormModal from './SessionFormModal';
 import SessionLibrary from './SessionLibrary';
 import WorkoutAssembly from './WorkoutAssembly';
@@ -24,6 +26,7 @@ export default function SessionBuilder({ onStartWorkout }) {
 
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [editingSession, setEditingSession] = useState(null);
 
   useEffect(() => {
@@ -58,6 +61,23 @@ export default function SessionBuilder({ onStartWorkout }) {
     };
   }, []);
 
+  const loadWorkout = (workout: Workout) => {
+    setSelectedWorkoutId(workout.id);
+    setWorkoutName(workout.name);
+    setWorkoutSequence((workout.sessions || []).map((s, index) => ({
+      ...s,
+      instanceId: `${s.id}-${Date.now()}-${index}`,
+    })));
+  };
+
+  const handleImport = (workout: ImportedWorkout) => {
+    setWorkouts((prev) => [workout, ...prev]);
+    setSessions((prev) => [...workout.sessions, ...prev]);
+    loadWorkout(workout);
+    setError(null);
+    setImportOpen(false);
+  };
+
   const handleSelectWorkout = (workoutId) => {
     setSelectedWorkoutId(workoutId);
     if (!workoutId) {
@@ -67,14 +87,7 @@ export default function SessionBuilder({ onStartWorkout }) {
     }
 
     const found = workouts.find((w) => w.id === workoutId);
-    if (found) {
-      setWorkoutName(found.name);
-      const mappedSequence = (found.sessions || []).map((s, index) => ({
-        ...s,
-        instanceId: `${s.id}-${Date.now()}-${index}`,
-      }));
-      setWorkoutSequence(mappedSequence);
-    }
+    if (found) loadWorkout(found);
   };
 
   // --- Session Modal Handlers ---
@@ -208,7 +221,12 @@ export default function SessionBuilder({ onStartWorkout }) {
         workouts={workouts}
         onSelectWorkout={handleSelectWorkout}
         onOpenCreateModal={handleOpenCreateModal}
+        onImport={() => setImportOpen(true)}
+        importDisabled={savingWorkout || loading}
       />
+      {importOpen && (
+        <WorkoutImportDialog onClose={() => setImportOpen(false)} onImported={handleImport} />
+      )}
 
       {error && (
         <Alert severity="error" onClose={() => setError(null)} sx={{ mb: 3 }}>

@@ -15,6 +15,7 @@ type WorkoutService interface {
 	DeleteSession(id uint) error
 
 	// Workout Operations
+	ImportWorkout(req *ImportWorkoutRequest) (*WorkoutResponse, error)
 	CreateWorkout(req *CreateWorkoutRequest) (*WorkoutResponse, error)
 	GetWorkoutByID(id uint) (*WorkoutResponse, error)
 	ListWorkouts(query *PaginationQuery) (*PaginatedResponse[WorkoutResponse], error)
@@ -134,6 +135,28 @@ func (s *workoutService) DeleteSession(id uint) error {
 
 // --- Workout Assembly Logic ---
 
+func (s *workoutService) ImportWorkout(req *ImportWorkoutRequest) (*WorkoutResponse, error) {
+	var workout *WorkoutResponse
+	err := s.db.Transaction(func(tx *gorm.DB) error {
+		service := NewWorkoutService(tx)
+		create := CreateWorkoutRequest{Name: req.Name}
+		for i := range req.Sessions {
+			session, err := service.CreateSession(&req.Sessions[i])
+			if err != nil {
+				return err
+			}
+			create.SessionIDs = append(create.SessionIDs, session.ID)
+		}
+		var err error
+		workout, err = service.CreateWorkout(&create)
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return workout, nil
+}
+
 func (s *workoutService) CreateWorkout(req *CreateWorkoutRequest) (*WorkoutResponse, error) {
 	workout := Workout{
 		Name: req.Name,
@@ -223,13 +246,17 @@ func (s *workoutService) DeleteWorkout(id uint) error {
 }
 
 func preloadSessionTimers(db *gorm.DB) *gorm.DB {
-	return db.Preload("Timers")
+	return db.Preload("Timers", orderTimers)
+}
+
+func orderTimers(db *gorm.DB) *gorm.DB {
+	return db.Order("timers.id ASC")
 }
 
 func preloadWorkoutSessions(db *gorm.DB) *gorm.DB {
 	return db.Preload("Sessions", func(db *gorm.DB) *gorm.DB {
 		return db.Order(`"workout_sessions"."order" ASC`)
-	}).Preload("Sessions.Session").Preload("Sessions.Session.Timers")
+	}).Preload("Sessions.Session").Preload("Sessions.Session.Timers", orderTimers)
 }
 
 func listPage[Model, Response any](

@@ -9,6 +9,7 @@ export const endpoints = {
   listWorkouts: { method: "GET", path: "/api/workouts" },
   getWorkout: { method: "GET", path: "/api/workouts/:id" },
   createWorkout: { method: "POST", path: "/api/workouts" },
+  importWorkout: { method: "POST", path: "/api/workouts/import" },
   updateWorkout: { method: "PUT", path: "/api/workouts/:id" },
   deleteWorkout: { method: "DELETE", path: "/api/workouts/:id" },
 };

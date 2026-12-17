@@ -23,7 +23,7 @@ import DialogActions from '@mui/material/DialogActions';
 import { isMatch } from 'date-fns';
 import { useTheme, alpha } from '@mui/material/styles';
 import { notesApi as api } from '../api';
-import { Note, NoteFolderTree, NoteStyle, NoteType, isNoteType, noteTypeLabels, getBookmarkURL } from '../types';
+import { FolderPlacement, Note, NoteFolderTree, NoteStyle, NoteType, isNoteType, noteTypeLabels, getBookmarkURL } from '../types';
 import { NotesWorkspaceProps, defaultStyle, noteTypeAppearance } from './types';
 import { findFolderByID, findFolderFromParam, findNoteByID, reorderItems } from './utils/noteTreeUtils';
 import { formatFolderAsText } from './utils/folderExport';
@@ -76,6 +76,7 @@ export default function NotesWorkspace({ canWrite }: NotesWorkspaceProps) {
   const selectedFolderID = selectedFolder?.id ?? null;
   const workspace = useRef<HTMLDivElement>(null);
   const pendingFocus = useRef<'folders' | 'items' | null>(null);
+  const movedFolder = useRef<number | null>(null);
   const editorFolder = editorFolderID ? findFolderByID(tree, editorFolderID) : null;
   const itemLabel = noteTypeLabels[noteType].toLowerCase();
   const isDirty = isEditorOpen && savedDraft !== JSON.stringify([
@@ -132,6 +133,13 @@ export default function NotesWorkspace({ canWrite }: NotesWorkspaceProps) {
     }
   }, [selectedFolderID, isSidebarOpen]);
 
+  useLayoutEffect(() => {
+    if (!isSaving && movedFolder.current !== null) {
+      workspace.current?.querySelector<HTMLElement>(`[data-folder-id="${movedFolder.current}"]`)?.focus();
+      movedFolder.current = null;
+    }
+  }, [isSaving]);
+
   function navigateRows(event: KeyboardEvent<HTMLDivElement>) {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
         isLoading || isSaving || isEditorOpen || !(event.target instanceof HTMLElement)) return;
@@ -151,6 +159,9 @@ export default function NotesWorkspace({ canWrite }: NotesWorkspaceProps) {
         pendingFocus.current = 'items';
         selectFolder(id);
       }
+    } else if (event.key === 'ArrowLeft' && folders && row) {
+      event.preventDefault();
+      row.closest('li')?.parentElement?.closest('li')?.querySelector<HTMLElement>('[data-folder-id]')?.focus();
     } else if (event.key === 'ArrowLeft' && !folders && selectedFolderID) {
       event.preventDefault();
       if (isSidebarOpen) focusPane('folders');
@@ -336,30 +347,36 @@ export default function NotesWorkspace({ canWrite }: NotesWorkspaceProps) {
     }
   }
 
-  async function handleReorder(
-    items: (Note | NoteFolderTree)[],
-    id: number,
-    offset: number,
-    kind: 'folder' | 'note',
-  ) {
+  async function moveFolder(id: number, targetId: number, placement: FolderPlacement) {
+    if (!canWrite || isSaving || isLoading) return;
+    setIsSaving(true);
+    setErrorMessage('');
+    movedFolder.current = id;
+    try {
+      await api.updateNoteFolder(id, { move: { targetId, placement } });
+      await reloadTree();
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'Failed to move folder.');
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  async function moveNote(items: Note[], id: number, offset: number) {
     if (!canWrite || isSaving || isLoading) return;
     setIsSaving(true);
     setErrorMessage('');
     try {
-      await reorderItems(items, id, offset, (itemID, nextPosition) => (
-        kind === 'folder'
-          ? api.updateNoteFolder(itemID, { position: nextPosition })
-          : api.updateNote(itemID, { position: nextPosition })
-      ));
+      await reorderItems(items, id, offset, (itemID, position) => api.updateNote(itemID, { position }));
       const nextTree = await reloadTree();
-      if (kind === 'note' && selectedNoteID && nextTree) {
+      if (selectedNoteID && nextTree) {
         const selected = findNoteByID(nextTree, selectedNoteID);
         if (selected) setPosition(String(selected.note.position));
       }
     } catch (error) {
       // Earlier writes may have succeeded; reconcile without discarding editor drafts.
       const nextTree = await reloadTree();
-      if (kind === 'note' && selectedNoteID && nextTree) {
+      if (selectedNoteID && nextTree) {
         const selected = findNoteByID(nextTree, selectedNoteID);
         if (selected) setPosition(String(selected.note.position));
       }
@@ -470,7 +487,7 @@ export default function NotesWorkspace({ canWrite }: NotesWorkspaceProps) {
             isLoading={isLoading}
             canWrite={canWrite}
             isBusy={isSaving || isLoading}
-            onMoveFolder={(siblings, id, offset) => handleReorder(siblings, id, offset, 'folder')}
+            onMoveFolder={moveFolder}
             selectedFolderID={selectedFolderID}
             onSelectFolder={selectFolder}
           />
@@ -548,7 +565,7 @@ export default function NotesWorkspace({ canWrite }: NotesWorkspaceProps) {
                   isBusy={isSaving || isLoading}
                   onSelectNote={(note) => pickNote(note, selectedFolder.id)}
                   onToggleCompleted={handleToggleCompleted}
-                  onMoveNote={(id, offset) => handleReorder(selectedFolder.notes, id, offset, 'note')}
+                  onMoveNote={(id, offset) => moveNote(selectedFolder.notes, id, offset)}
                 />
               </Paper>
             </>

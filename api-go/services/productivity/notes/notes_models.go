@@ -52,9 +52,15 @@ type CreateFolderRequest struct {
 }
 
 type UpdateFolderRequest struct {
-	Name     *string `json:"name" validate:"omitempty,min=1,max=100"`
-	ParentID *uint   `json:"parentId"`
-	Position *int    `json:"position" validate:"omitempty,gte=0"`
+	Move     *FolderMove `json:"move"`
+	Name     *string     `json:"name" validate:"omitempty,min=1,max=100"`
+	ParentID *uint       `json:"parentId"`
+	Position *int        `json:"position" validate:"omitempty,gte=0"`
+}
+
+type FolderMove struct {
+	TargetID  uint   `json:"targetId" validate:"required"`
+	Placement string `json:"placement" validate:"oneof=before inside after"`
 }
 
 type CreateNoteRequest struct {

@@ -1,58 +1,55 @@
 import { useState, type DragEvent } from 'react';
 
-export function useReorderDrag<T extends { id: number }>(
+export function useReorderDrag<T extends { id: number }, P extends string | number>(
     enabled: boolean,
-    onMove: (siblings: T[], id: number, offset: number) => void,
+    placement: (event: DragEvent<HTMLElement>, source: T, target: T) => P | null,
+    onMove: (source: T, target: T, position: P) => void,
 ) {
-    const [draggedID, setDraggedID] = useState<number | null>(null);
-    const [dropTargetID, setDropTargetID] = useState<number | null>(null);
+    const [source, setSource] = useState<T | null>(null);
+    const [drop, setDrop] = useState<{ id: number; position: P } | null>(null);
 
     function clearDrag() {
-        setDraggedID(null);
-        setDropTargetID(null);
-    }
-
-    function canDrop(id: number, siblings: T[]) {
-        return enabled && draggedID !== null && draggedID !== id
-            && siblings.some((item) => item.id === draggedID);
+        setSource(null);
+        setDrop(null);
     }
 
     return {
-        dropTargetID: enabled ? dropTargetID : null,
-        rowProps: (id: number, siblings: T[]) => ({
-            draggable: enabled && siblings.length > 1,
+        drop: enabled ? drop : null,
+        rowProps: (item: T) => ({
+            draggable: enabled,
             onDragStart: (event: DragEvent<HTMLElement>) => {
-                if (!enabled || siblings.length < 2) {
+                if (!enabled) {
                     event.preventDefault();
                     return;
                 }
                 event.stopPropagation();
                 event.dataTransfer.effectAllowed = 'move';
-                event.dataTransfer.setData('text/plain', String(id));
-                setDraggedID(id);
+                event.dataTransfer.setData('text/plain', String(item.id));
+                setSource(item);
             },
             onDragEnd: clearDrag,
             onDragOver: (event: DragEvent<HTMLElement>) => {
-                if (!canDrop(id, siblings)) return;
+                if (!enabled || !source || source.id === item.id) return;
+                const position = placement(event, source, item);
+                if (position === null) return;
                 event.preventDefault();
                 event.stopPropagation();
                 event.dataTransfer.dropEffect = 'move';
-                setDropTargetID(id);
+                if (drop?.id !== item.id || drop.position !== position) setDrop({ id: item.id, position });
             },
             onDragLeave: (event: DragEvent<HTMLElement>) => {
                 if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) {
-                    setDropTargetID(null);
+                    setDrop(null);
                 }
             },
             onDrop: (event: DragEvent<HTMLElement>) => {
-                if (draggedID === null || !canDrop(id, siblings)) return;
+                if (!enabled || !source || source.id === item.id) return;
+                const position = placement(event, source, item);
+                if (position === null) return;
                 event.preventDefault();
                 event.stopPropagation();
-                const offset = siblings.findIndex((item) => item.id === id)
-                    - siblings.findIndex((item) => item.id === draggedID);
-                const sourceID = draggedID;
                 clearDrag();
-                onMove(siblings, sourceID, offset);
+                onMove(source, item, position);
             },
         }),
     };

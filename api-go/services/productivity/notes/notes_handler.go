@@ -26,7 +26,7 @@ func (h *NotesHandler) RegisterRoutes(app *fiber.App, authMiddleware *user.AuthM
 	folders := api.Group("/note-folders", authMiddleware.Authenticate)
 	folders.Get("/tree", h.ListFolderTree)
 	folders.Post("/", h.CreateFolder)
-	folders.Put("/:id", h.UpdateFolder)
+	folders.Put("/:id", authMiddleware.Authorize(user.AdminRole, user.WriterRole), h.UpdateFolder)
 	folders.Delete("/:id", h.DeleteFolder)
 
 	notes := api.Group("/notes", authMiddleware.Authenticate)

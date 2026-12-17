@@ -4,7 +4,8 @@ import ListItemButton from '@mui/material/ListItemButton';
 import ListItemText from '@mui/material/ListItemText';
 import FolderOutlinedIcon from '@mui/icons-material/FolderOutlined';
 import { alpha } from '@mui/material/styles';
-import { NoteFolderTree } from '../types';
+import { FolderPlacement, MoveFolder, NoteFolderTree } from '../types';
+import { folderDropPlacement, folderKeyMove } from './utils/noteTreeUtils';
 import { useReorderDrag } from './useReorderDrag';
 import ReorderButtons from '../../../../shared/ui/ReorderButtons';
 
@@ -14,27 +15,55 @@ type NoteTreeProps = {
     onSelectFolder: (folderId: number) => void;
     canWrite: boolean;
     isBusy: boolean;
-    onMoveFolder: (siblings: NoteFolderTree[], folderId: number, offset: number) => void;
+    onMoveFolder: MoveFolder;
 };
 
 export function NoteTree({ tree, selectedFolderID, onSelectFolder, canWrite, isBusy, onMoveFolder }: NoteTreeProps) {
-    const drag = useReorderDrag(canWrite && !isBusy, onMoveFolder);
-    function renderTree(nodes: NoteFolderTree[]): ReactNode {
+    const editable = canWrite && !isBusy;
+    const drag = useReorderDrag<NoteFolderTree, FolderPlacement>(
+        editable && (tree.length > 1 || Boolean(tree[0]?.children.length)),
+        (event, source, target) => {
+            const { top, height } = event.currentTarget.getBoundingClientRect();
+            return folderDropPlacement(source, target, (event.clientY - top) / height);
+        },
+        (source, target, placement) => onMoveFolder(source.id, target.id, placement),
+    );
+    function renderTree(nodes: NoteFolderTree[], parent?: NoteFolderTree): ReactNode {
         return nodes.map((folder, index) => {
             const selected = selectedFolderID === folder.id;
+            const placement = drag.drop?.id === folder.id ? drag.drop.position : null;
+            function move(key: string) {
+                const destination = folderKeyMove(key, nodes, index, parent);
+                if (destination) onMoveFolder(folder.id, destination.target.id, destination.placement);
+            }
             return (
             <Box component="li" key={folder.id} sx={{ listStyle: 'none' }}>
                 <Box
-                    {...drag.rowProps(folder.id, nodes)}
+                    {...drag.rowProps(folder)}
+                    onKeyDown={event => {
+                        if (!editable || !event.shiftKey || event.altKey || event.metaKey || event.ctrlKey ||
+                            !['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+                        event.preventDefault();
+                        if (!event.repeat) move(event.key);
+                    }}
                     sx={{
-                        display: 'flex', alignItems: 'center', mb: 0.5, borderRadius: '12px',
-                        outline: drag.dropTargetID === folder.id ? '2px solid' : undefined,
+                        display: 'flex', alignItems: 'center', minWidth: 210, mb: 0.5, borderRadius: '12px',
+                        outline: placement === 'inside' ? '2px solid' : undefined,
                         outlineColor: 'primary.main',
+                        bgcolor: placement === 'inside' ? 'action.selected' : undefined,
+                        position: 'relative',
+                        ...(placement && placement !== 'inside' && {
+                            '&::after': {
+                                content: '""', position: 'absolute', left: 0, right: 0, height: 3,
+                                [placement === 'before' ? 'top' : 'bottom']: -2, bgcolor: 'primary.main', pointerEvents: 'none',
+                            },
+                        }),
                         '&[draggable="true"] > .MuiListItemButton-root': { cursor: 'grab', '&:active': { cursor: 'grabbing' } },
                     }}
                 >
                 <ListItemButton
                     data-folder-id={folder.id}
+                    aria-keyshortcuts={canWrite ? 'Shift+ArrowUp Shift+ArrowDown Shift+ArrowRight Shift+ArrowLeft' : undefined}
                     disabled={isBusy}
                     selected={selected}
                     aria-current={selected ? 'page' : undefined}
@@ -78,12 +107,12 @@ export function NoteTree({ tree, selectedFolderID, onSelectFolder, canWrite, isB
                 </ListItemButton>
                 {canWrite && (
                     <ReorderButtons label={folder.name} index={index} count={nodes.length} busy={isBusy}
-                        onMove={offset => onMoveFolder(nodes, folder.id, offset)} />
+                        onMove={offset => move(offset < 0 ? 'ArrowUp' : 'ArrowDown')} />
                 )}
                 </Box>
                 {folder.children?.length > 0 && (
                     <Box component="ul" sx={{ m: 0, ml: 2, pl: 1, borderLeft: '1px solid', borderColor: 'divider' }}>
-                        {renderTree(folder.children)}
+                        {renderTree(folder.children, folder)}
                     </Box>
                 )}
             </Box>

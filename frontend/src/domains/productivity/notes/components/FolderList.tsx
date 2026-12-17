@@ -3,7 +3,7 @@ import CircularProgress from '@mui/material/CircularProgress';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { NoteTree } from './NoteTree';
-import { NoteFolderTree } from '../types';
+import { MoveFolder, NoteFolderTree } from '../types';
 
 type FolderListProps = {
     tree: NoteFolderTree[];
@@ -12,7 +12,7 @@ type FolderListProps = {
     onSelectFolder: (folderId: number) => void;
     canWrite: boolean;
     isBusy: boolean;
-    onMoveFolder: (siblings: NoteFolderTree[], folderId: number, offset: number) => void;
+    onMoveFolder: MoveFolder;
 };
 
 export function FolderList({
@@ -41,7 +41,7 @@ export function FolderList({
     }
 
     return (
-        <List dense aria-label="Folders" aria-busy={isLoading} sx={{ p: 1.5 }}>
+        <List dense aria-label="Folders" aria-busy={isLoading} sx={{ p: 1.5, overflowX: 'auto' }}>
             <NoteTree
                 tree={tree}
                 selectedFolderID={selectedFolderID}

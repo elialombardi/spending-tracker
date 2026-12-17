@@ -1,4 +1,19 @@
-import { NoteFolderTree, Note } from "../../types";
+import type { FolderPlacement, NoteFolderTree, Note } from "../../types";
+
+export function folderDropPlacement(source: NoteFolderTree, target: NoteFolderTree, fraction: number): FolderPlacement | null {
+    if (source.id === target.id || findFolderByID(source.children, target.id)) return null;
+    return fraction < 0.25 ? 'before' : fraction > 0.75 ? 'after' : 'inside';
+}
+
+export function folderKeyMove(key: string, siblings: NoteFolderTree[], index: number, parent?: NoteFolderTree) {
+    const previous = siblings[index - 1];
+    const next = siblings[index + 1];
+    if (key === 'ArrowUp' && previous) return { target: previous, placement: 'before' } as const;
+    if (key === 'ArrowDown' && next) return { target: next, placement: 'after' } as const;
+    if (key === 'ArrowRight' && previous) return { target: previous, placement: 'inside' } as const;
+    if (key === 'ArrowLeft' && parent) return { target: parent, placement: 'after' } as const;
+    return null;
+}
 
 type PositionedItem = { id: number; position: number };
 

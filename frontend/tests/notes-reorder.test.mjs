@@ -95,6 +95,30 @@ test('drag moves insert at any sibling position without swapping or disturbing t
     }
 })
 
+test('folder drops and keyboard moves distinguish insertion, nesting and promotion', async () => {
+    const server = await createServer(serverOptions)
+    try {
+        const { folderDropPlacement, folderKeyMove } = await server.ssrLoadModule('/src/domains/productivity/notes/components/utils/noteTreeUtils.ts')
+        const first = { id: 1, children: [] }
+        const last = { id: 2, children: [] }
+        const parent = { id: 3, children: [first, last] }
+        const root = { id: 4, children: [parent] }
+        assert.equal(folderDropPlacement(last, first, 0.1), 'before')
+        assert.equal(folderDropPlacement(last, first, 0.5), 'inside')
+        assert.equal(folderDropPlacement(last, parent, 0.9), 'after')
+        assert.equal(folderDropPlacement(root, last, 0.5), null)
+        assert.equal(folderDropPlacement(parent, parent, 0.1), null)
+        assert.deepEqual(folderKeyMove('ArrowRight', parent.children, 1, parent), { target: first, placement: 'inside' })
+        assert.deepEqual(folderKeyMove('ArrowLeft', parent.children, 0, parent), { target: parent, placement: 'after' })
+        assert.deepEqual(folderKeyMove('ArrowDown', parent.children, 0), { target: last, placement: 'after' })
+        assert.deepEqual(folderKeyMove('ArrowUp', parent.children, 1), { target: first, placement: 'before' })
+        assert.equal(folderKeyMove('ArrowRight', parent.children, 0, parent), null)
+        assert.equal(folderKeyMove('ArrowLeft', [root], 0), null)
+    } finally {
+        await server.close()
+    }
+})
+
 test('whole note and folder rows are draggable only when reorderable, without dragging bookmark URLs', async () => {
     const server = await createServer(serverOptions)
     try {
@@ -112,7 +136,11 @@ test('whole note and folder rows are draggable only when reorderable, without dr
             match => match[1] === 'true',
         )
         const writable = renderTree(true)
-        assert.deepEqual(dragFlags(writable, 'div'), [true, false, true])
+        assert.deepEqual(dragFlags(writable, 'div'), [true, true, true], 'an only child can move to another parent')
+        const single = renderToStaticMarkup(createElement(NoteTree, {
+            ...treeProps, tree: [folder(1, 'Only root')], canWrite: true, isBusy: false,
+        }))
+        assert.deepEqual(dragFlags(single, 'div'), [false])
         assert.deepEqual(dragFlags(renderTree(true, true), 'div'), [false, false, false])
         assert.deepEqual(dragFlags(renderTree(false), 'div'), [false, false, false])
         assert.doesNotMatch(writable, /aria-label="Drag folder/)

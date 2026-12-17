@@ -344,6 +344,15 @@ Folders have no type. A folder can hold diary notes, bookmarks, todos, and buy
 list items at the same time. Choose the type in the item editor, not in the
 folder dialog. Folder and item ordering use the list's drag controls.
 
+Drag folders to the top or bottom quarter of a row to insert before or after
+that folder, including across levels. Drop in the middle to nest as its last
+child. The line or outline previews the destination. Moving a folder keeps
+its items and subfolders together; dropping into its own subtree is blocked.
+With a folder focused, Shift+Up/Down reorders siblings, Shift+Right nests
+under the preceding sibling, and Shift+Left promotes it after its parent.
+Left alone jumps to the parent. Press `?` in the workspace or choose
+**Keyboard shortcuts** for the full list.
+
 Buy list items have a title and Purchased checkbox. Todos have a title,
 optional nullable description, optional clearable end date, and Done checkbox.
 The editor displays a null description as blank and sends `description: null`
@@ -387,16 +396,17 @@ selected folder. Collapse the sidebar
 for more room and use **Show folders** to restore it. All icon-only actions have
 accessible labels, and the layout stacks on small screens.
 
-Drag a folder or item row onto another row to move it directly to that position.
-The destination row is highlighted while dragging. Click a bookmark to open its
+Drag an item row onto another item to move it directly to that position.
+The destination item is highlighted while dragging. Click a bookmark to open its
 link, or drag its row to reorder it without opening the link.
 Numeric position fields are not shown in the item editor or folder dialog.
-Folders move within their current parent (including root
-folders); items move within their current folder. Order is saved to the server
+Folders can change parents or return to the root; items move within their
+current folder. Order is saved to the server
 and survives reloads, including when existing positions are tied. Reordering
 keeps the selection and open editor drafts. Controls are hidden for readers and
-disabled while loading or saving or when there are fewer than two siblings.
-If saving fails, an error is shown and the list reloads the server's actual order.
+disabled while loading or saving. An only child can still change parents.
+Folder moves save atomically. If an item reorder fails, the list reloads the
+server's actual order and shows the error.
 
 Changing a folder's type or moving an item never clears its hidden fields.
 Switch back to recover diary content/style, task descriptions/end dates, and

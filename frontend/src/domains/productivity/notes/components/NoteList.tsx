@@ -30,7 +30,11 @@ type NoteListProps = {
 };
 
 export function NoteList({ folder, selectedNoteID, canWrite, isBusy, onSelectNote, onToggleCompleted, onMoveNote }: NoteListProps) {
-    const drag = useReorderDrag<Note>(canWrite && !isBusy, (_siblings, id, offset) => onMoveNote(id, offset));
+    const drag = useReorderDrag<Note, number>(canWrite && !isBusy && folder.notes.length > 1,
+        (_event, source, target) => {
+            const from = folder.notes.findIndex(note => note.id === source.id);
+            return from === -1 ? null : folder.notes.indexOf(target) - from;
+        }, (source, _target, offset) => onMoveNote(source.id, offset));
     if (folder.notes.length === 0) {
         return (
             <Stack spacing={1} sx={{ alignItems: 'center', textAlign: 'center', py: 6, px: 2, border: '1px dashed', borderColor: 'divider', borderRadius: '16px' }}>
@@ -59,9 +63,9 @@ export function NoteList({ folder, selectedNoteID, canWrite, isBusy, onSelectNot
                     : note.type === 'diary' && note.updatedAt ? `Updated ${new Date(note.updatedAt).toLocaleString()}`
                     : note.type === 'tasks_list' && note.endDate ? `End date: ${note.endDate}` : '';
                 return (
-                <ListItem key={note.id} disablePadding {...drag.rowProps(note.id, folder.notes)} sx={(theme) => ({
+                <ListItem key={note.id} disablePadding {...drag.rowProps(note)} sx={(theme) => ({
                     mb: 1, border: '1px solid', borderRadius: '14px', overflow: 'hidden',
-                    outline: drag.dropTargetID === note.id ? '2px solid' : undefined,
+                    outline: drag.drop?.id === note.id ? '2px solid' : undefined,
                     outlineColor: 'primary.main',
                     borderColor: selectedNoteID === note.id ? alpha(theme.palette.primary.main, 0.3) : 'divider',
                     bgcolor: 'background.default',

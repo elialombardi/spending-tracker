@@ -1,6 +1,6 @@
 import { fetchJSON } from '../../../shared/api/client';
 import { endpoints } from './endpoints';
-import type { Note, NoteFolderTree, NoteStyle, NoteType } from './types';
+import type { FolderPlacement, Note, NoteFolderTree, NoteStyle, NoteType } from './types';
 
 type CreateFolderPayload = {
   name: string
@@ -9,6 +9,7 @@ type CreateFolderPayload = {
 }
 
 type UpdateFolderPayload = {
+  move?: { targetId: number; placement: FolderPlacement }
   name?: string
   position?: number
   parentId?: number

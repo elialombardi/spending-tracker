@@ -4,11 +4,13 @@ import (
 	"encoding/json"
 	"errors"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type NotesService interface {
@@ -115,11 +117,32 @@ func (s *notesService) CreateFolder(req *CreateFolderRequest) (*NoteFolderTreeRe
 }
 
 func (s *notesService) UpdateFolder(id uint, req *UpdateFolderRequest) (*NoteFolderTreeResponse, error) {
+	if req.Move != nil && (req.Name != nil || req.Position != nil || req.ParentID != nil) {
+		return nil, errors.New("a folder move must be submitted separately")
+	}
+	var updated *NoteFolderTreeResponse
+	err := s.db.Transaction(func(tx *gorm.DB) error {
+		if req.Move != nil || req.ParentID != nil {
+			// Serialize hierarchy changes before checking ancestry, including opposing moves.
+			var ids []uint
+			if err := tx.Model(&NoteFolderEntity{}).Clauses(clause.Locking{Strength: "UPDATE"}).
+				Order("id").Pluck("id", &ids).Error; err != nil {
+				return err
+			}
+		}
+		var err error
+		updated, err = (&notesService{db: tx}).updateFolder(id, req)
+		return err
+	})
+	return updated, err
+}
+
+func (s *notesService) updateFolder(id uint, req *UpdateFolderRequest) (*NoteFolderTreeResponse, error) {
 	if req.Position != nil && *req.Position < 0 {
 		return nil, errors.New("position must be a non-negative integer")
 	}
 	var entity NoteFolderEntity
-	if err := s.db.First(&entity, id).Error; err != nil {
+	if err := s.db.Clauses(clause.Locking{Strength: "UPDATE"}).First(&entity, id).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, errors.New("folder not found")
 		}
@@ -152,6 +175,11 @@ func (s *notesService) UpdateFolder(id uint, req *UpdateFolderRequest) (*NoteFol
 	if req.Position != nil {
 		entity.Position = *req.Position
 	}
+	if req.Move != nil {
+		if err := s.placeFolder(&entity, *req.Move); err != nil {
+			return nil, err
+		}
+	}
 	if err := s.db.Save(&entity).Error; err != nil {
 		return nil, err
 	}
@@ -164,6 +192,64 @@ func (s *notesService) UpdateFolder(id uint, req *UpdateFolderRequest) (*NoteFol
 		Children: []NoteFolderTreeResponse{},
 		Notes:    []NoteResponse{},
 	}, nil
+}
+
+func (s *notesService) placeFolder(folder *NoteFolderEntity, move FolderMove) error {
+	if move.TargetID == 0 || move.TargetID == folder.ID {
+		return errors.New("choose another folder as the destination")
+	}
+	var target NoteFolderEntity
+	if err := s.db.First(&target, move.TargetID).Error; err != nil {
+		return err
+	}
+	switch move.Placement {
+	case "inside":
+		folder.ParentID = &target.ID
+	case "before", "after":
+		folder.ParentID = target.ParentID
+	default:
+		return errors.New("invalid folder placement")
+	}
+	if folder.ParentID != nil {
+		if cycle, err := s.wouldCreateCycle(folder.ID, *folder.ParentID); err != nil {
+			return err
+		} else if cycle {
+			return errors.New("cannot move a folder into its own subtree")
+		}
+	}
+	var siblings []NoteFolderEntity
+	query := s.db.Where("id <> ?", folder.ID)
+	if folder.ParentID == nil {
+		query = query.Where("parent_id IS NULL")
+	} else {
+		query = query.Where("parent_id = ?", *folder.ParentID)
+	}
+	if err := query.Order("position, name, id").Find(&siblings).Error; err != nil {
+		return err
+	}
+	index := len(siblings)
+	if move.Placement != "inside" {
+		index = slices.IndexFunc(siblings, func(item NoteFolderEntity) bool { return item.ID == target.ID })
+		if index < 0 {
+			return errors.New("destination folder not found")
+		}
+		if move.Placement == "after" {
+			index++
+		}
+	}
+	folder.Position = index
+	for i, sibling := range siblings {
+		position := i
+		if i >= index {
+			position++
+		}
+		if sibling.Position != position {
+			if err := s.db.Model(&sibling).Update("position", position).Error; err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 func (s *notesService) DeleteFolder(id uint) error {

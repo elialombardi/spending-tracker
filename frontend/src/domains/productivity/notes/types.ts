@@ -22,6 +22,9 @@ export interface Note {
   updatedAt: string;
 }
 
+export type FolderPlacement = 'before' | 'inside' | 'after';
+export type MoveFolder = (id: number, targetId: number, placement: FolderPlacement) => void;
+
 export interface NoteFolderTree {
   id: number;
   name: string;

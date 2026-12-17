@@ -30,6 +30,57 @@ func newNotesTestDB(t *testing.T) *gorm.DB {
 	return database
 }
 
+func TestMoveFolderAcrossLevels(t *testing.T) {
+	db := newNotesTestDB(t)
+	service := NewNotesService(db)
+	a, b := uint(1), uint(2)
+	if err := db.Create(&[]NoteFolderEntity{
+		{ID: a, Name: "A"}, {ID: b, Name: "B"}, {ID: 3, Name: "C"},
+		{ID: 4, Name: "Child", ParentID: &b}, {ID: 5, Name: "Existing", ParentID: &a, Position: 12},
+	}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Create(&NoteEntity{FolderID: b, Title: "Keep me", Type: NoteTypeDiary}).Error; err != nil {
+		t.Fatal(err)
+	}
+	move := func(id, target uint, placement string) error {
+		_, err := service.UpdateFolder(id, &UpdateFolderRequest{Move: &FolderMove{TargetID: target, Placement: placement}})
+		return err
+	}
+	if err := move(b, a, "inside"); err != nil {
+		t.Fatal(err)
+	}
+	for _, target := range []uint{a, b, 4, 999} {
+		if err := move(a, target, "inside"); err == nil {
+			t.Fatalf("accepted invalid target %d", target)
+		}
+	}
+	tree, err := service.ListFolderTree()
+	if err != nil || len(tree) != 2 || len(tree[0].Children) != 2 {
+		t.Fatalf("unexpected tree: %+v, %v", tree, err)
+	}
+	nested := tree[0].Children[1]
+	if nested.ID != b || len(nested.Children) != 1 || nested.Children[0].ID != 4 ||
+		len(nested.Notes) != 1 || nested.Notes[0].Title != "Keep me" {
+		t.Fatalf("lost subtree: %+v", nested)
+	}
+	if err := move(b, a, "after"); err != nil {
+		t.Fatal(err)
+	}
+	if err := move(3, a, "before"); err != nil {
+		t.Fatal(err)
+	}
+	tree, err = service.ListFolderTree()
+	if err != nil || len(tree) != 3 {
+		t.Fatalf("unexpected roots: %+v, %v", tree, err)
+	}
+	for i, id := range []uint{3, a, b} {
+		if tree[i].ID != id || tree[i].Position != i || tree[i].ParentID != nil {
+			t.Fatalf("wrong root order: %+v", tree)
+		}
+	}
+}
+
 func TestCreateNoteAtPath(t *testing.T) {
 	db := newNotesTestDB(t)
 	root := uint(1)

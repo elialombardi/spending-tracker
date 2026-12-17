@@ -62,7 +62,8 @@ export const EntryEditor: React.FC<EntryEditorProps> = ({
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       // Check for Alt+Q (case-insensitive)
-      if (event.key === 'q' && event.altKey) {
+      if (event.key === 'q' && event.altKey && !event.ctrlKey && !event.defaultPrevented &&
+          !(event.target instanceof Element && event.target.closest('.MuiModal-root'))) {
         event.preventDefault(); // Prevent browser default (e.g., quick search)
         setTextVisible(prev => !prev);
       }

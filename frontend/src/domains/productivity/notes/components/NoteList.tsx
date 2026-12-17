@@ -17,6 +17,7 @@ import FolderOutlinedIcon from '@mui/icons-material/FolderOutlined';
 import { getBookmarkURL, Note, NoteFolderTree, noteTypeLabels } from '../types';
 import { noteTypeAppearance } from './types';
 import { useReorderDrag } from './useReorderDrag';
+import ReorderButtons from '../../../../shared/ui/ReorderButtons';
 
 type NoteListProps = {
     folder: NoteFolderTree;
@@ -49,7 +50,7 @@ export function NoteList({ folder, selectedNoteID, canWrite, isBusy, onSelectNot
 
     return (
         <List disablePadding aria-label="Folder items">
-            {folder.notes.map((note) => {
+            {folder.notes.map((note, index) => {
                 const { icon: NoteTypeIcon, color } = noteTypeAppearance[note.type];
                 const isBookmark = note.type === 'links';
                 const hasCheckbox = note.type === 'buy_list' || note.type === 'tasks_list';
@@ -116,6 +117,10 @@ export function NoteList({ folder, selectedNoteID, canWrite, isBusy, onSelectNot
                             ? <OpenInNewRoundedIcon sx={{ fontSize: 18, color: 'text.secondary', flexShrink: 0 }} />
                             : <ArrowForwardRoundedIcon sx={{ fontSize: 18, color: 'text.secondary', flexShrink: 0 }} />}
                     </ListItemButton>
+                    {canWrite && (
+                        <ReorderButtons label={note.title} index={index} count={folder.notes.length}
+                            busy={isBusy} onMove={offset => onMoveNote(note.id, offset)} />
+                    )}
                     {isBookmark && (
                         <Tooltip title={canWrite ? 'Edit bookmark' : 'View bookmark'}>
                             <IconButton

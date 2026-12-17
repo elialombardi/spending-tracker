@@ -190,6 +190,8 @@ function SearchBox({ onSelect, onResults, onHover }: SearchBoxProps) {
                             <ListItem key={r.id} disablePadding>
                                 <ListItemButton
                                     onClick={() => handleSelect(r)}
+                                    onFocus={() => onHover?.(r.id)}
+                                    onBlur={() => onHover?.(null)}
                                     onMouseEnter={() => onHover && onHover(r.id)}
                                     onMouseLeave={() => onHover && onHover(null)}
                                     sx={{ py: { xs: 1.5, md: 0.5 }, px: { xs: 1.25, md: 0.5 } }}

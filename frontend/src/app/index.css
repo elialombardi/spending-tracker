@@ -10,6 +10,64 @@ body {
   -webkit-font-smoothing: antialiased
 }
 
+.skip-link {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 1500;
+  padding: 10px 16px;
+  background: Canvas;
+  color: CanvasText;
+  transform: translateY(-160%);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+/* Keep the ring visible against both light and dark control backgrounds. */
+body :focus-visible:not([tabindex="-1"]),
+body .MuiButtonBase-root.Mui-focusVisible {
+  outline: 3px solid #1264d1;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px white;
+  scroll-margin: 12px;
+}
+
+body .leaflet-container:focus-visible {
+  outline-offset: -4px;
+}
+
+.map-keyboard-hint {
+  display: none;
+  position: absolute;
+  bottom: 24px;
+  left: 10%;
+  width: 80%;
+  background: Canvas;
+  color: CanvasText;
+  text-align: center;
+  pointer-events: none;
+  z-index: 800;
+}
+
+.leaflet-container:focus-visible .map-keyboard-hint {
+  display: block;
+}
+
+.leaflet-container:focus-visible:has(.map-keyboard-hint)::after {
+  content: "+";
+  font: bold 24px monospace;
+  background: Canvas;
+  color: CanvasText;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 800;
+  pointer-events: none;
+}
+
 .app-root {
   font-size: 18px;
   line-height: 1.45

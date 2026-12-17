@@ -9,8 +9,7 @@ import {
   Stack,
   Chip,
 } from '@mui/material';
-import ArrowUpward from '@mui/icons-material/ArrowUpward';
-import ArrowDownward from '@mui/icons-material/ArrowDownward';
+import ReorderButtons from '../../../../shared/ui/ReorderButtons';
 import Edit from '@mui/icons-material/Edit';
 import Delete from '@mui/icons-material/Delete';
 import TimerEditModal from './TimerEditModal';
@@ -65,20 +64,8 @@ export default function TimerList({ timers, onUpdateTimers }) {
                 primary={timer.name}
               />
               <Stack direction="row" spacing={0.5}>
-                <IconButton
-                  size="small"
-                  disabled={idx === 0}
-                  onClick={() => handleMove(idx, -1)}
-                >
-                  <ArrowUpward fontSize="small" />
-                </IconButton>
-                <IconButton
-                  size="small"
-                  disabled={idx === timers.length - 1}
-                  onClick={() => handleMove(idx, 1)}
-                >
-                  <ArrowDownward fontSize="small" />
-                </IconButton>
+                <ReorderButtons label={timer.name} index={idx} count={timers.length}
+                  onMove={offset => handleMove(idx, offset)} />
                 <IconButton
                   size="small"
                   color="primary"
@@ -90,6 +77,7 @@ export default function TimerList({ timers, onUpdateTimers }) {
                 <IconButton
                   size="small"
                   color="error"
+                  aria-label={`Delete timer ${timer.name}`}
                   disabled={timers.length <= 1}
                   onClick={() => handleDelete(timer.id)}
                 >

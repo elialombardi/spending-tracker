@@ -64,25 +64,29 @@ export default function ComparisonPieCard({ report, pieSegments, isSelected }) {
                     </div>
 
                     <div className="comparison-pie-legend">
-                        {pieSegments.map((segment) => (
-                            <div
+                        {pieSegments.map((segment) => {
+                            const isOther = segment.category === 'Other'
+                            const Item = isOther ? 'button' : 'div'
+                            return <Item
                                 key={`${report.from}-${segment.category}`}
                                 className="comparison-pie-legend-item"
-                                style={segment.category === 'Other' ? { cursor: 'pointer' } : undefined}
-                                onClick={segment.category === 'Other' ? () => setShowOther((s) => !s) : undefined}
+                                type={isOther ? 'button' : undefined}
+                                aria-expanded={isOther ? showOther : undefined}
+                                style={isOther ? { cursor: 'pointer', background: 'none', border: 0, padding: 0, textAlign: 'left', font: 'inherit' } : undefined}
+                                onClick={isOther ? () => setShowOther((s) => !s) : undefined}
                             >
                                 <span
                                     className="comparison-pie-swatch"
                                     style={{ backgroundColor: segment.color }}
                                 ></span>
-                                <div className="comparison-pie-legend-copy">
+                                <span className="comparison-pie-legend-copy">
                                     <strong>{segment.category}</strong>
                                     <span>
                                         {formatMoney(segment.totalSpent)} ({formatPercent(segment.share)})
                                     </span>
-                                </div>
-                            </div>
-                        ))}
+                                </span>
+                            </Item>
+                        })}
 
                         {showOther && otherCategories.length > 0 ? (
                             <div style={{ marginTop: 8, paddingLeft: 6 }}>

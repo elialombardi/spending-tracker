@@ -1,5 +1,5 @@
 import { useReducer } from 'react';
-import { Box } from '@mui/material';
+import { Dialog } from '@mui/material';
 import { initialState, workoutReducer } from './player/workoutReducer';
 import { useWorkoutSteps } from './player/hooks/useWorkoutSteps';
 import { useWorkoutTimer } from './player/hooks/useWorkoutTimer';
@@ -45,16 +45,10 @@ export default function WorkoutPlayer({ workout, onFinish }) {
   };
 
   return (
-    <Box
-      sx={{
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        width: '100vw',
+    <Dialog open fullScreen aria-label="Workout player" onClose={onFinish}
+      sx={{ zIndex: 9999 }}
+      slotProps={{ paper: { sx: {
         height: '100dvh',
-        zIndex: 9999,
         bgcolor: isCompleted ? '#064e3b' : currentStep.color || '#1e293b',
         color: '#ffffff',
         p: 2,
@@ -63,10 +57,10 @@ export default function WorkoutPlayer({ workout, onFinish }) {
         flexDirection: 'column',
         justifyContent: 'space-between',
         alignItems: 'center',
-        overflow: 'hidden',
+        overflow: 'auto',
         transition: 'background-color 0.5s ease',
         userSelect: 'none',
-      }}
+      } } }}
     >
       <WorkoutHeader workoutName={workout?.name} onFinish={onFinish}
         timer={!isCompleted && currentStep.timer && needsGuide(currentStep.timer) ? currentStep.timer : null}
@@ -89,6 +83,6 @@ export default function WorkoutPlayer({ workout, onFinish }) {
         totalSteps={stepsSequence.length}
         progress={totalProgress}
       />
-    </Box>
+    </Dialog>
   );
 }

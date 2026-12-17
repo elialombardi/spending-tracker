@@ -1,5 +1,5 @@
 import React from 'react';
-import { Box, Paper, Button, Typography } from '@mui/material';
+import { Box, Dialog, Button, Typography } from '@mui/material';
 
 interface AutoSaveRestoreDialogProps {
   open: boolean;
@@ -12,34 +12,10 @@ export const AutoSaveRestoreDialog: React.FC<AutoSaveRestoreDialogProps> = ({
   onRestore,
   onDiscard,
 }) => {
-  if (!open) return null;
-
   return (
-    <Box
-      sx={{
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        bgcolor: 'rgba(0, 0, 0, 0.5)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 9999,
-      }}
-      onClick={(e) => e.stopPropagation()}
-    >
-      <Paper
-        sx={{
-          p: 4,
-          maxWidth: 500,
-          mx: 2,
-          textAlign: 'center',
-        }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <Typography variant="h5" component="h3" gutterBottom>
+    <Dialog open={open} aria-labelledby="restore-diary-title">
+      <Box sx={{ p: 4, maxWidth: 500, textAlign: 'center' }}>
+        <Typography id="restore-diary-title" variant="h5" component="h3" gutterBottom>
           Restore Unsaved Content?
         </Typography>
         <Typography variant="body1" sx={{ mb: 3 }}>
@@ -47,6 +23,7 @@ export const AutoSaveRestoreDialog: React.FC<AutoSaveRestoreDialogProps> = ({
         </Typography>
         <Box sx={{ display: 'flex', gap: 2, justifyContent: 'center' }}>
           <Button
+            autoFocus
             variant="contained"
             color="primary"
             onClick={onRestore}
@@ -61,7 +38,7 @@ export const AutoSaveRestoreDialog: React.FC<AutoSaveRestoreDialogProps> = ({
             Discard
           </Button>
         </Box>
-      </Paper>
-    </Box>
+      </Box>
+    </Dialog>
   );
 };

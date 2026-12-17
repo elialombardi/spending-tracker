@@ -16,7 +16,7 @@ import { exerciseNames, validImageUrl } from '../exerciseGuides';
 import ExerciseGuide from './ExerciseGuide';
 import WgerLibrary from './WgerLibrary';
 
-const COLOR_OPTIONS = ['#f59e0b', '#ef4444', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899'];
+const COLOR_OPTIONS = { Amber: '#f59e0b', Red: '#ef4444', Green: '#10b981', Blue: '#3b82f6', Purple: '#8b5cf6', Pink: '#ec4899' };
 
 export default function TimerEditModal({ open, timer, onClose, onSave }) {
   const [name, setName] = useState(timer.name);
@@ -133,8 +133,12 @@ export default function TimerEditModal({ open, timer, onClose, onSave }) {
               Color Badge
             </Typography>
             <Stack direction="row" spacing={1}>
-              {COLOR_OPTIONS.map((c) => (
+              {Object.entries(COLOR_OPTIONS).map(([label, c]) => (
                 <Box
+                  component="button"
+                  type="button"
+                  aria-label={`${label} badge`}
+                  aria-pressed={color === c}
                   key={c}
                   onClick={() => setColor(c)}
                   sx={{

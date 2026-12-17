@@ -44,7 +44,9 @@ const DiaryPage: React.FC = () => {
   // Keyboard shortcuts
   React.useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (!event.altKey) return;
+      if (!event.altKey || event.defaultPrevented || event.ctrlKey || event.metaKey ||
+          !['ArrowLeft', 'ArrowRight', 'ArrowDown'].includes(event.key) ||
+          (event.target instanceof Element && event.target.closest('.MuiModal-root, input, textarea, [role="combobox"]'))) return;
       event.preventDefault();
 
       const newDate = new Date(selectedDate);

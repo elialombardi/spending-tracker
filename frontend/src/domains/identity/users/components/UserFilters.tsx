@@ -39,7 +39,7 @@ const UserFilters = ({
             endAdornment={
               searchTerm && (
                 <InputAdornment position="end">
-                  <IconButton size="small" onClick={() => onSearchChange({ target: { value: '' } })}>
+                  <IconButton aria-label="Clear search" size="small" onClick={() => onSearchChange({ target: { value: '' } })}>
                     <ClearIcon />
                   </IconButton>
                 </InputAdornment>

@@ -7,6 +7,7 @@ import FormControlLabel from '@mui/material/FormControlLabel';
 import Checkbox from '@mui/material/Checkbox';
 import TextField from '@mui/material/TextField';
 import Button from '@mui/material/Button';
+import Dialog from '@mui/material/Dialog';
 import ArrowBackIosNewIcon from '@mui/icons-material/ArrowBackIosNew';
 import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
@@ -314,7 +315,8 @@ function CognitiveTraining() {
                     </Paper>
                 </Box>
             ) : (
-                <Box sx={{ position: 'fixed', inset: 0, zIndex: 1300, display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'background.default' }}>
+                <Dialog open fullScreen aria-label="Cognitive training" onClose={stopTraining}
+                    slotProps={{ paper: { sx: { alignItems: 'center', justifyContent: 'center', bgcolor: 'background.default' } } }}>
                     <Box sx={{ textAlign: 'center' }}>
                         {currentStimulus ? (
                             currentStimulus.type === 'color' ? (
@@ -337,9 +339,9 @@ function CognitiveTraining() {
                         )}
                     </Box>
                     <Box sx={{ position: 'absolute', top: 16, right: 16 }}>
-                        <Button variant="contained" color="error" onClick={stopTraining}>Stop</Button>
+                        <Button autoFocus variant="contained" color="error" onClick={stopTraining}>Stop</Button>
                     </Box>
-                </Box>
+                </Dialog>
             )}
         </Box>
     );

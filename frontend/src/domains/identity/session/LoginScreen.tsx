@@ -46,7 +46,7 @@ export default function LoginScreen({ errorMessage, isBusy, isDevelopment, onSub
                 justifyContent: 'center',
                 minHeight: '100vh',
                 px: 2,
-                background: 'linear-gradient(180deg, #f8fafc 0%, #fff 60%)',
+                bgcolor: 'background.default',
             }}
         >
             <Paper sx={{ maxWidth: 520, p: 4, width: '100%', borderRadius: 3, boxShadow: 3 }}>

@@ -46,7 +46,7 @@ export const DateNavigator: React.FC<DateNavigatorProps> = ({
         }
       }}
     >
-      <IconButton onClick={goToPrevDay} size="small">
+      <IconButton aria-label="Previous day" onClick={goToPrevDay} size="small">
         <ChevronLeft />
       </IconButton>
 
@@ -55,7 +55,7 @@ export const DateNavigator: React.FC<DateNavigatorProps> = ({
 
       <CustomDatePickerButton selectedDate={selectedDate} onDateChange={onDateChange} />
 
-      <IconButton onClick={goToNextDay} size="small">
+      <IconButton aria-label="Next day" onClick={goToNextDay} size="small">
         <ChevronRight />
       </IconButton>
 

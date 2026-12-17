@@ -64,12 +64,19 @@ const highlightedIcon = createGoldenIcon('#1976d2');
 const defaultCenter: LatLngExpression = [41.9028, 12.4964];
 
 function MapClickHandler({ onMapClick }: { onMapClick?: (latlng: L.LatLng) => void }) {
-    useMapEvents({
+    const map = useMapEvents({
         click(e) {
             if (onMapClick) onMapClick(e.latlng);
         },
+        keydown({ originalEvent }) {
+            if (!onMapClick || originalEvent.target !== map.getContainer() || originalEvent.key !== 'Enter') return;
+            originalEvent.preventDefault();
+            onMapClick(map.getCenter());
+        },
     });
-    return null;
+    return onMapClick ? (
+        <div className="map-keyboard-hint">Arrow keys to pan, +/- to zoom, Enter to select the center</div>
+    ) : null;
 }
 
 function MapViewSetter({ center, zoom }: { center?: LatLngExpression; zoom?: number }) {
@@ -158,9 +165,18 @@ function LocationMap({
                 {locations.map((location) => (
                     <Marker
                         key={getLocationId(location)}
+                        alt={location.title || location.name || 'Unnamed location'}
                         position={[location.lat, location.lng]}
                         icon={location.id === highlightedId || location._id === highlightedId ? highlightedIcon : goldenIcon}
-                        eventHandlers={onSelectLocation ? { click: () => onSelectLocation(location) } : undefined}
+                        eventHandlers={{
+                            click: () => onSelectLocation?.(location),
+                            keydown: ({ originalEvent, target }) => {
+                                if (originalEvent.key !== 'Enter' && originalEvent.key !== ' ') return;
+                                originalEvent.preventDefault();
+                                target.openPopup();
+                                onSelectLocation?.(location);
+                            },
+                        }}
                     >
                         <Popup>
                             <strong>{location.title || location.name || 'Unnamed Location'}</strong> <br />

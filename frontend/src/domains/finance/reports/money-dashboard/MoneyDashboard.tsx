@@ -33,7 +33,7 @@ function MoneyDashboard() {
         reviewCount={dashboard.reviewQueue.length}
       />
 
-      <main className="shell page-stack">
+      <div className="shell page-stack">
         <ImportTab
           active={dashboard.activeTab === 'import'}
           canWrite={dashboard.canWrite}
@@ -94,7 +94,7 @@ function MoneyDashboard() {
           categories={dashboard.categories}
           monthlyReport={dashboard.monthlyReport}
         />
-      </main>
+      </div>
 
       <Toast message={dashboard.toastMessage} />
     </>

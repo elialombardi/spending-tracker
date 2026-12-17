@@ -185,6 +185,7 @@ export function ChannelList({ channels, loading, error, tags, onRefresh }: Chann
                                     }}
                                 >
                                     <IconButton
+                                        aria-label={`Actions for ${channel.name}`}
                                         size="small"
                                         sx={{ bgcolor: 'rgba(255,255,255,0.8)' }}
                                         onClick={(e) => {

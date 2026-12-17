@@ -172,8 +172,16 @@ export default function CurrentMonthTrendsSection({
                 </div>
             </div>
             <Typography variant="body2" className="section-note" sx={{ mt: 1.5 }}>
-                Click a spending column to open the transactions included in that weekly total.
+                Select a spending column or week to view its transactions.
             </Typography>
+            <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', mt: 1 }}>
+                {weekChartData.map(week => (
+                    <Button key={week.weekKey} size="small" variant="outlined"
+                        aria-haspopup="dialog" onClick={() => setSelectedWeekKey(week.weekKey)}>
+                        Week {week.label}: {formatMoney(week.totalSpent)}
+                    </Button>
+                ))}
+            </Stack>
             <Drawer
                 anchor="bottom"
                 open={Boolean(selectedWeek)}

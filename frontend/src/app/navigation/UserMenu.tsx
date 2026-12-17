@@ -1,6 +1,7 @@
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Menu from '@mui/material/Menu';
+import Popover from '@mui/material/Popover';
+import ListItemButton from '@mui/material/ListItemButton';
 import MenuItem from '@mui/material/MenuItem';
 import Select from '@mui/material/Select';
 import FormControl from '@mui/material/FormControl';
@@ -73,6 +74,8 @@ function UserMenu({
     <Box sx={{ flexShrink: 0 }}>
       <Button
         aria-label="Account menu"
+        aria-expanded={open}
+        aria-haspopup="dialog"
         onClick={handleClick}
         variant="outlined"
         fullWidth
@@ -119,7 +122,7 @@ function UserMenu({
         </Box>
       </Button>
 
-      <Menu
+      <Popover
         anchorEl={anchorEl}
         open={open}
         onClose={handleClose}
@@ -133,6 +136,8 @@ function UserMenu({
         }}
         slotProps={{
           paper: {
+            role: 'dialog',
+            'aria-label': 'Account settings',
             sx: {
               minWidth: 260,
               maxWidth: 320,
@@ -191,6 +196,7 @@ function UserMenu({
           </Typography>
           <FormControl fullWidth size="small">
             <Select
+              inputProps={{ 'aria-label': 'Theme' }}
               value={themeName}
               onChange={(event) => setThemeName(event.target.value)}
               onClick={(e) => e.stopPropagation()}
@@ -213,27 +219,27 @@ function UserMenu({
 
         <Divider sx={{ my: 0.5 }} />
 
-        <MenuItem onClick={() => { navigate('/devices'); handleClose(); }} sx={{ py: 1 }}>
+        <ListItemButton onClick={() => { navigate('/devices'); handleClose(); }} sx={{ py: 1 }}>
           Registered devices
-        </MenuItem>
-        <MenuItem onClick={() => { navigate('/passkeys'); handleClose(); }} sx={{ py: 1 }}>
+        </ListItemButton>
+        <ListItemButton onClick={() => { navigate('/passkeys'); handleClose(); }} sx={{ py: 1 }}>
           Passkeys
-        </MenuItem>
-        <MenuItem onClick={() => { navigate('/authenticator'); handleClose(); }} sx={{ py: 1 }}>
+        </ListItemButton>
+        <ListItemButton onClick={() => { navigate('/authenticator'); handleClose(); }} sx={{ py: 1 }}>
           Authenticator MFA
-        </MenuItem>
+        </ListItemButton>
 
         {/* Admin users button */}
         {isAdminUser && (
           <>
-            <MenuItem onClick={handleNavigateToUsers} sx={{ py: 1 }}>
+            <ListItemButton onClick={handleNavigateToUsers} sx={{ py: 1 }}>
               Manage Users
-            </MenuItem>
+            </ListItemButton>
             <Divider sx={{ my: 0.5 }} />
           </>
         )}
 
-        <MenuItem onClick={onLogout} sx={{
+        <ListItemButton onClick={onLogout} sx={{
           color: 'error.main',
           py: 1,
           '&:hover': {
@@ -242,8 +248,8 @@ function UserMenu({
           }
         }}>
           Logout
-        </MenuItem>
-      </Menu>
+        </ListItemButton>
+      </Popover>
     </Box>
   );
 }

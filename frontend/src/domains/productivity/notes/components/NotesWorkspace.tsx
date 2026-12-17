@@ -423,7 +423,7 @@ export default function NotesWorkspace({ canWrite }: NotesWorkspaceProps) {
       </Grid>
 
       {/* Folder items and editor */}
-      <Grid component="main" aria-label="Folder contents" size={{ xs: 12, md: isSidebarOpen ? 9 : 12 }}>
+      <Grid component="section" aria-label="Folder contents" size={{ xs: 12, md: isSidebarOpen ? 9 : 12 }}>
         <Stack spacing={2}>
           {!isSidebarOpen && (
             <Button

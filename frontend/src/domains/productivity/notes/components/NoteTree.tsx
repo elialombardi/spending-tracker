@@ -6,6 +6,7 @@ import FolderOutlinedIcon from '@mui/icons-material/FolderOutlined';
 import { alpha } from '@mui/material/styles';
 import { NoteFolderTree } from '../types';
 import { useReorderDrag } from './useReorderDrag';
+import ReorderButtons from '../../../../shared/ui/ReorderButtons';
 
 type NoteTreeProps = {
     tree: NoteFolderTree[];
@@ -19,7 +20,7 @@ type NoteTreeProps = {
 export function NoteTree({ tree, selectedFolderID, onSelectFolder, canWrite, isBusy, onMoveFolder }: NoteTreeProps) {
     const drag = useReorderDrag(canWrite && !isBusy, onMoveFolder);
     function renderTree(nodes: NoteFolderTree[]): ReactNode {
-        return nodes.map((folder) => {
+        return nodes.map((folder, index) => {
             const selected = selectedFolderID === folder.id;
             return (
             <Box component="li" key={folder.id} sx={{ listStyle: 'none' }}>
@@ -74,6 +75,10 @@ export function NoteTree({ tree, selectedFolderID, onSelectFolder, canWrite, isB
                         {folder.notes.length}
                     </Box>
                 </ListItemButton>
+                {canWrite && (
+                    <ReorderButtons label={folder.name} index={index} count={nodes.length} busy={isBusy}
+                        onMove={offset => onMoveFolder(nodes, folder.id, offset)} />
+                )}
                 </Box>
                 {folder.children?.length > 0 && (
                     <Box component="ul" sx={{ m: 0, ml: 2, pl: 1, borderLeft: '1px solid', borderColor: 'divider' }}>

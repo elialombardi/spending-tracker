@@ -57,7 +57,7 @@ export default function TagLocationsDrawer({
                             ({matches.length} {matches.length === 1 ? 'location' : 'locations'})
                         </Typography>
                     </Typography>
-                    <IconButton onClick={onClose} size="small">
+                    <IconButton aria-label="Close locations" onClick={onClose} size="small">
                         <CloseIcon />
                     </IconButton>
                 </Box>
@@ -104,6 +104,11 @@ export default function TagLocationsDrawer({
                                         }}
                                     >
                                         <ListItemButton
+                                            onFocus={() => {
+                                                onHighlight?.(loc.id || loc._id);
+                                                onCenter?.([loc.lat, loc.lng]);
+                                            }}
+                                            onBlur={() => onHighlight?.(null)}
                                             onClick={() => {
                                                 onCenter?.([loc.lat, loc.lng]);
                                                 onHighlight?.(loc.id || loc._id);

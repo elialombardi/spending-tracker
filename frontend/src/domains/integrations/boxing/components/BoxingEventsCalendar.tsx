@@ -68,9 +68,9 @@ const BoxingEventsCalendar: React.FC<Props> = ({ events, onEdit, onCreate, onRef
         <Box>
             <Stack sx={{ direction: 'row', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
                 <Stack sx={{ direction: 'row', spacing: 1, alignItems: 'center' }}>
-                    <IconButton size="small" onClick={prevMonth}><ChevronLeftIcon /></IconButton>
+                    <IconButton aria-label="Previous month" size="small" onClick={prevMonth}><ChevronLeftIcon /></IconButton>
                     <Typography variant="h6">{current.toLocaleString(undefined, { month: 'long', year: 'numeric' })}</Typography>
-                    <IconButton size="small" onClick={nextMonth}><ChevronRightIcon /></IconButton>
+                    <IconButton aria-label="Next month" size="small" onClick={nextMonth}><ChevronRightIcon /></IconButton>
                 </Stack>
                 <Stack sx={{ direction: 'row', spacing: 1 }}>
                     <Button size="small" onClick={() => { setCurrent(startOfMonth(new Date())) }}>Today</Button>
@@ -111,11 +111,11 @@ const BoxingEventsCalendar: React.FC<Props> = ({ events, onEdit, onCreate, onRef
                                 }}>
                                     <Box sx={{ display: 'flex', justifyContent: 'space-between', px: 0.5 }}>
                                         <Typography variant="body2" color={isOtherMonth ? 'text.disabled' : 'text.primary'}>{day.getDate()}</Typography>
-                                        <Button size="small" onClick={() => onCreate && onCreate(day)}>+</Button>
+                                        <Button aria-label={`Create event on ${day.toDateString()}`} size="small" onClick={() => onCreate && onCreate(day)}>+</Button>
                                     </Box>
                                     <Box sx={{ mt: 0.5 }}>
                                         {dayEvents.slice(0, 3).map(ev => (
-                                            <Box key={ev.id} sx={{ mb: 0.5, px: 0.5, py: 0.25, backgroundColor: 'primary.light', color: 'primary.contrastText', borderRadius: 1, cursor: 'pointer' }} onClick={() => onEdit && onEdit(ev)}>
+                                            <Box component="button" type="button" key={ev.id} sx={{ display: 'grid', width: '100%', textAlign: 'left', border: 0, mb: 0.5, px: 0.5, py: 0.25, backgroundColor: 'primary.light', color: 'primary.contrastText', borderRadius: 1, cursor: 'pointer' }} onClick={() => onEdit && onEdit(ev)}>
                                                 <Typography variant="caption" noWrap>{ev.title}</Typography>
                                             </Box>
                                         ))}

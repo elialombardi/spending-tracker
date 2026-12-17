@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Box from '@mui/material/Box'
 import Paper from '@mui/material/Paper'
 import Typography from '@mui/material/Typography'
@@ -114,6 +114,7 @@ export default function ImportTab({
 }) {
     const [selectedFile, setSelectedFile] = useState(null)
     const [inputKey, setInputKey] = useState(0)
+    const fileInput = useRef<HTMLInputElement>(null)
 
     async function handleSubmit(event) {
         event.preventDefault()
@@ -147,19 +148,20 @@ export default function ImportTab({
                     {canWrite ? (
                         <Box component="form" onSubmit={handleSubmit}>
                             <Stack spacing={1}>
-                                <Button variant="outlined" component="label">
-                                    {selectedFile?.name || 'Drop a Poste Italiane .xlsx export here'}
-                                    <input
-                                        key={inputKey}
-                                        id="workbook-file"
-                                        name="file"
-                                        type="file"
-                                        accept=".xlsx"
-                                        required
-                                        hidden
-                                        onChange={(event) => setSelectedFile(event.target.files?.[0] ?? null)}
-                                    />
+                                <Button variant="outlined" type="button" onClick={() => fileInput.current?.click()}>
+                                    {selectedFile?.name || 'Choose a Poste Italiane .xlsx export'}
                                 </Button>
+                                <input
+                                    ref={fileInput}
+                                    key={inputKey}
+                                    id="workbook-file"
+                                    name="file"
+                                    type="file"
+                                    accept=".xlsx"
+                                    required
+                                    hidden
+                                    onChange={(event) => setSelectedFile(event.target.files?.[0] ?? null)}
+                                />
 
                                 <Button variant="contained" type="submit" disabled={isBusy || !selectedFile}>
                                     Import workbook

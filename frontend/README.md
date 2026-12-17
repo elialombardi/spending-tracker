@@ -3,6 +3,18 @@
 The web app is one React/Vite build served by the gateway. Domain modules
 match the backend service boundaries but do not deploy independently.
 
+## Keyboard navigation
+
+Use Tab and Shift+Tab to move between controls. The first link skips the
+navigation. Press Enter to follow links, Enter or Space to activate buttons,
+and Escape to close dismissible dialogs. Use the arrow buttons beside notes,
+folders, workout sessions and timers to reorder them without dragging.
+On maps, pan with the arrow keys and zoom with +/-. Press Enter on a marker
+to open it or on the location picker map to select its center. In reports,
+use the week buttons below the chart and the Other legend button for details.
+
+## Project structure
+
 ```text
 src/
   main.tsx              browser entry point and providers

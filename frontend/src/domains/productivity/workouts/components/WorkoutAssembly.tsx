@@ -3,7 +3,6 @@ import {
   IconButton,
   List,
   ListItem,
-  ListItemSecondaryAction,
   ListItemText,
   Paper,
   TextField,
@@ -15,6 +14,7 @@ import Delete from '@mui/icons-material/Delete';
 import FitnessCenter from '@mui/icons-material/FitnessCenter';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import WorkoutActions from './WorkoutActions';
+import ReorderButtons from '../../../../shared/ui/ReorderButtons';
 import ExerciseGuide from './ExerciseGuide';
 import { needsGuide } from '../exerciseGuides';
 
@@ -108,18 +108,16 @@ export default function WorkoutAssembly({
       return;
     }
 
-    // Reorder the array
-    const reordered = [...workoutSequence];
-    const [draggedItem] = reordered.splice(draggedIndex, 1);
-    reordered.splice(dropIndex, 0, draggedItem);
-
-    // Call the reorder callback
-    if (onReorderSessions) {
-      onReorderSessions(reordered);
-    }
-
+    moveSession(draggedIndex, dropIndex);
     setDraggedIndex(null);
     setDragOverIndex(null);
+  };
+
+  const moveSession = (from: number, to: number) => {
+    const reordered = [...workoutSequence];
+    const [session] = reordered.splice(from, 1);
+    reordered.splice(to, 0, session);
+    onReorderSessions?.(reordered);
   };
 
   return (
@@ -227,15 +225,16 @@ export default function WorkoutAssembly({
                       }
                     />
                     
-                    <ListItemSecondaryAction>
+                    <ReorderButtons label={sess.name} index={index} count={workoutSequence.length}
+                      onMove={offset => moveSession(index, index + offset)} />
                       <IconButton 
+                        aria-label={`Remove ${sess.name}`}
                         edge="end" 
                         onClick={() => onRemoveFromWorkout(sess.instanceId)}
                         sx={{ ml: 1 }}
                       >
                         <Delete />
                       </IconButton>
-                    </ListItemSecondaryAction>
                   </Box>
                   {sess.description && (
                     <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>

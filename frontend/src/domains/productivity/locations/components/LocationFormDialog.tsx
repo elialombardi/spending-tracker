@@ -442,7 +442,7 @@ export default function LocationFormDialog({
                         pb: 1
                     }}>
                         {dialogTitle}
-                        <IconButton onClick={onClose} size="small">
+                        <IconButton aria-label="Close" onClick={onClose} size="small">
                             <CloseIcon />
                         </IconButton>
                     </DialogTitle>

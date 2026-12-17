@@ -24,7 +24,7 @@ export function FolderList({
     isBusy,
     onMoveFolder,
 }: FolderListProps) {
-    if (isLoading) {
+    if (isLoading && tree.length === 0) {
         return (
             <Stack sx={{ alignItems: 'center', py: 6 }}>
                 <CircularProgress size={26} />
@@ -41,7 +41,7 @@ export function FolderList({
     }
 
     return (
-        <List dense aria-label="Folders" sx={{ p: 1.5 }}>
+        <List dense aria-label="Folders" aria-busy={isLoading} sx={{ p: 1.5 }}>
             <NoteTree
                 tree={tree}
                 selectedFolderID={selectedFolderID}

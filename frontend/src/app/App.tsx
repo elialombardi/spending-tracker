@@ -43,10 +43,13 @@ function App({ themeName, setThemeName }) {
   return (
     <Box sx={{ ml: { md: sidebarCollapsed ? 0 : `${SIDEBAR_WIDTH}px` }, minWidth: 0 }}>
       <Container maxWidth="lg" sx={{ py: { xs: 1, sm: 2 }, px: { xs: 1, sm: 3 } }}>
+        <a className="skip-link" href="#main-content">Skip to main content</a>
         <NavBar onLogout={() => logout()} session={session} themeName={themeName} setThemeName={setThemeName} sidebarCollapsed={sidebarCollapsed} onToggleSidebar={toggleSidebar} />
-        <Suspense fallback={<Box sx={{ p: 3 }}>Loading…</Box>}>
-          <AppRoutes canWrite={canModify} isAdmin={isAdminUser} />
-        </Suspense>
+        <main id="main-content" tabIndex={-1}>
+          <Suspense fallback={<Box sx={{ p: 3 }}>Loading…</Box>}>
+            <AppRoutes canWrite={canModify} isAdmin={isAdminUser} />
+          </Suspense>
+        </main>
       </Container>
       <Box sx={{ mt: 2, textAlign: 'right', color: 'text.secondary', fontSize: '0.75rem', px: 2, py: 1 }}>
         Version {appVersion}

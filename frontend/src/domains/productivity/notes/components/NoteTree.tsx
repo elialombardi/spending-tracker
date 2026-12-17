@@ -34,6 +34,7 @@ export function NoteTree({ tree, selectedFolderID, onSelectFolder, canWrite, isB
                     }}
                 >
                 <ListItemButton
+                    data-folder-id={folder.id}
                     disabled={isBusy}
                     selected={selected}
                     aria-current={selected ? 'page' : undefined}

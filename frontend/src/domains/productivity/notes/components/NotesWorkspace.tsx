@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import Grid from '@mui/material/Grid';
 import Paper from '@mui/material/Paper';
@@ -74,6 +74,8 @@ export default function NotesWorkspace({ canWrite }: NotesWorkspaceProps) {
     [folderParam, tree],
   );
   const selectedFolderID = selectedFolder?.id ?? null;
+  const workspace = useRef<HTMLDivElement>(null);
+  const pendingFocus = useRef<'folders' | 'items' | null>(null);
   const editorFolder = editorFolderID ? findFolderByID(tree, editorFolderID) : null;
   const itemLabel = noteTypeLabels[noteType].toLowerCase();
   const isDirty = isEditorOpen && savedDraft !== JSON.stringify([
@@ -108,6 +110,63 @@ export default function NotesWorkspace({ canWrite }: NotesWorkspaceProps) {
       else next.set('folderId', String(id));
       return next;
     }, { replace });
+  }
+
+  function selectFolder(id: number) {
+    resetEditor();
+    setErrorMessage('');
+    setSelectedFolderID(id);
+  }
+
+  function focusPane(pane: 'folders' | 'items') {
+    const selector = pane === 'folders'
+      ? '[data-folder-id][aria-current="page"]'
+      : '[data-note-target]:not([aria-disabled="true"])';
+    workspace.current?.querySelector<HTMLElement>(selector)?.focus();
+  }
+
+  useLayoutEffect(() => {
+    if (pendingFocus.current) {
+      focusPane(pendingFocus.current);
+      pendingFocus.current = null;
+    }
+  }, [selectedFolderID, isSidebarOpen]);
+
+  function navigateRows(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+        isLoading || isSaving || isEditorOpen || !(event.target instanceof HTMLElement)) return;
+    const root = event.currentTarget;
+    const target = event.target;
+    if (!root.contains(target)) return;
+    const folders = target.closest('[data-pane="folders"]');
+    if (!folders && !target.closest('[data-pane="items"]')) return;
+    const selector = folders ? '[data-folder-id]' : '[data-note-target]:not([aria-disabled="true"])';
+    const row = target.closest('li')?.querySelector<HTMLElement>(selector);
+
+    if (event.key === 'ArrowRight' && row?.dataset.folderId) {
+      event.preventDefault();
+      const id = Number(row.dataset.folderId);
+      if (id === selectedFolderID) focusPane('items');
+      else {
+        pendingFocus.current = 'items';
+        selectFolder(id);
+      }
+    } else if (event.key === 'ArrowLeft' && !folders && selectedFolderID) {
+      event.preventDefault();
+      if (isSidebarOpen) focusPane('folders');
+      else {
+        pendingFocus.current = 'folders';
+        setIsSidebarOpen(true);
+      }
+    } else if (['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) {
+      const rows = Array.from(root.querySelectorAll<HTMLElement>(selector));
+      if (!rows.length || (!row && event.key === 'ArrowUp')) return;
+      event.preventDefault();
+      const index = row ? rows.indexOf(row) : -1;
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? rows.length - 1
+        : index + (event.key === 'ArrowDown' ? 1 : -1);
+      rows[next]?.focus();
+    }
   }
 
   async function reloadTree(noteToReselect?: number, forceFolderReset = false) {
@@ -371,9 +430,9 @@ export default function NotesWorkspace({ canWrite }: NotesWorkspaceProps) {
   }
 
   return (
-    <Grid container spacing={2.5} sx={{ alignItems: 'flex-start' }}>
+    <Grid ref={workspace} onKeyDown={navigateRows} container spacing={2.5} sx={{ alignItems: 'flex-start' }}>
       {/* Folder List Panel */}
-      <Grid component="aside" aria-label="Note folders" size={{ xs: 12, md: 3 }} sx={{ display: isSidebarOpen ? 'block' : 'none' }}>
+      <Grid component="aside" data-pane="folders" aria-label="Note folders" size={{ xs: 12, md: 3 }} sx={{ display: isSidebarOpen ? 'block' : 'none' }}>
         <Paper sx={{ ...panelSx, overflow: 'hidden', backgroundImage: `linear-gradient(180deg, ${alpha(theme.palette.primary.main, 0.04)}, transparent 220px)` }} variant="outlined">
             <FolderActions
               canWrite={canWrite && !isSaving}
@@ -413,17 +472,13 @@ export default function NotesWorkspace({ canWrite }: NotesWorkspaceProps) {
             isBusy={isSaving || isLoading}
             onMoveFolder={(siblings, id, offset) => handleReorder(siblings, id, offset, 'folder')}
             selectedFolderID={selectedFolderID}
-            onSelectFolder={(id) => {
-              resetEditor();
-              setErrorMessage('');
-              setSelectedFolderID(id);
-            }}
+            onSelectFolder={selectFolder}
           />
         </Paper>
       </Grid>
 
       {/* Folder items and editor */}
-      <Grid component="section" aria-label="Folder contents" size={{ xs: 12, md: isSidebarOpen ? 9 : 12 }}>
+      <Grid component="section" data-pane="items" aria-label="Folder contents" size={{ xs: 12, md: isSidebarOpen ? 9 : 12 }}>
         <Stack spacing={2}>
           {!isSidebarOpen && (
             <Button

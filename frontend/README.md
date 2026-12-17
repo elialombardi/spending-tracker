@@ -9,6 +9,9 @@ Use Tab and Shift+Tab to move between controls. The first link skips the
 navigation. Press Enter to follow links, Enter or Space to activate buttons,
 and Escape to close dismissible dialogs. Use the arrow buttons beside notes,
 folders, workout sessions and timers to reorder them without dragging.
+In Notes, press Down from a toolbar to reach the list. Up/Down browse rows,
+Home/End jump to the first/last row, Right enters a folder, and Left returns
+to the folder list. Enter opens the focused item. Tab still reaches row actions.
 On maps, pan with the arrow keys and zoom with +/-. Press Enter on a marker
 to open it or on the location picker map to select its center. In reports,
 use the week buttons below the chart and the Other legend button for details.

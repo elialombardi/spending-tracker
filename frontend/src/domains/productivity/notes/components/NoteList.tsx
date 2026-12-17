@@ -40,7 +40,7 @@ export function NoteList({ folder, selectedNoteID, canWrite, isBusy, onSelectNot
                 })}>
                     <FolderOutlinedIcon />
                 </Box>
-                <Typography role="status" sx={{ fontWeight: 700 }}>
+                <Typography role="status" data-note-target tabIndex={-1} sx={{ fontWeight: 700 }}>
                     No items in this folder.
                 </Typography>
                 <Typography color="text.secondary" variant="body2">Add a diary note, todo, bookmark, or buy list item.</Typography>
@@ -81,6 +81,7 @@ export function NoteList({ folder, selectedNoteID, canWrite, isBusy, onSelectNot
                         </ListItemIcon>
                     )}
                     <ListItemButton
+                        data-note-target
                         component={isBookmark ? 'a' : 'div'}
                         draggable={isBookmark ? false : undefined}
                         href={isBookmark && !isBusy ? bookmarkURL ?? undefined : undefined}
@@ -124,6 +125,7 @@ export function NoteList({ folder, selectedNoteID, canWrite, isBusy, onSelectNot
                     {isBookmark && (
                         <Tooltip title={canWrite ? 'Edit bookmark' : 'View bookmark'}>
                             <IconButton
+                                data-note-target={!bookmarkURL || undefined}
                                 onClick={() => onSelectNote(note)}
                                 disabled={isBusy}
                                 aria-label={`${canWrite ? 'Edit' : 'View'} bookmark: ${note.title}`}

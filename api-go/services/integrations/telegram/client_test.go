@@ -29,6 +29,34 @@ func TestConfiguration(t *testing.T) {
 	}
 }
 
+func TestBriefingButtons(t *testing.T) {
+	t.Setenv("TELEGRAM_APP_URL", "https://app.example/")
+	client, err := New("123:test_token", "123")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, admin := range []bool{false, true} {
+		client.http.Transport = roundTripFunc(func(r *http.Request) (*http.Response, error) {
+			body, err := io.ReadAll(r.Body)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, want := range []string{`"chat_id":"456"`, `"inline_keyboard"`, "https://app.example/calendar", "https://app.example/notes", "https://app.example/workout"} {
+				if !strings.Contains(string(body), want) {
+					t.Fatalf("missing %s in %s", want, body)
+				}
+			}
+			if strings.Contains(string(body), "/dashboard") != admin {
+				t.Fatalf("wrong dashboard visibility: %s", body)
+			}
+			return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"ok":true}`))}, nil
+		})
+		if err := client.SendBriefing(t.Context(), "456", "Morning", admin); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
 func TestSendTelegramMessage(t *testing.T) {
 	client, err := New("123:test_token", " -100123 ")
 	if err != nil {

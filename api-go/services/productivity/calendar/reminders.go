@@ -16,20 +16,57 @@ import (
 )
 
 type CalendarLink struct {
-	UserID    uint    `gorm:"primaryKey;autoIncrement:false"`
-	ChatID    *string `gorm:"uniqueIndex"`
-	CodeHash  []byte
-	ExpiresAt time.Time
+	UserID           uint    `gorm:"primaryKey;autoIncrement:false"`
+	ChatID           *string `gorm:"uniqueIndex"`
+	CodeHash         []byte
+	ExpiresAt        time.Time
+	BriefingTime     string
+	BriefingZone     string
+	BriefingSentDate string
+	LastWorkoutAt    *time.Time
 }
 
 func RegisterTelegram(app *fiber.App, db *gorm.DB, auth *user.AuthMiddleware, listener, enabled bool) {
 	g := app.Group("/api/calendar-telegram", auth.Authenticate)
 	g.Get("/link", func(c fiber.Ctx) error {
-		var count int64
-		if err := db.Model(&CalendarLink{}).Where("user_id = ? AND chat_id IS NOT NULL", c.Locals(user.UserIDKey)).Count(&count).Error; err != nil {
-			return respond(c, err)
+		var link CalendarLink
+		result := db.Where("user_id = ? AND chat_id IS NOT NULL", c.Locals(user.UserIDKey)).Find(&link)
+		if result.Error != nil {
+			return respond(c, result.Error)
 		}
-		return c.JSON(fiber.Map{"linked": count > 0, "can_link": listener, "enabled": enabled})
+		return c.JSON(fiber.Map{"linked": result.RowsAffected > 0, "can_link": listener, "enabled": enabled,
+			"briefing_time": link.BriefingTime, "briefing_zone": link.BriefingZone})
+	})
+	g.Put("/briefing", func(c fiber.Ctx) error {
+		var input struct {
+			Time *string `json:"time"`
+			Zone string  `json:"zone"`
+		}
+		if err := c.Bind().Body(&input); err != nil || input.Time == nil {
+			return respond(c, fiber.NewError(400, "Specify a briefing time or an empty string to turn it off."))
+		}
+		values := map[string]any{"briefing_time": *input.Time, "briefing_zone": input.Zone}
+		if *input.Time == "" {
+			values["briefing_zone"] = ""
+			values["last_workout_at"] = nil
+		} else {
+			if !enabled {
+				return respond(c, fiber.NewError(503, "Telegram delivery is disabled."))
+			}
+			if _, err := briefingClock(*input.Time, input.Zone); err != nil {
+				return respond(c, fiber.NewError(400, err.Error()))
+			}
+		}
+		result := db.Model(&CalendarLink{}).Where("user_id = ? AND chat_id IS NOT NULL", c.Locals(user.UserIDKey)).Updates(values)
+		if result.Error == nil && result.RowsAffected == 0 {
+			return respond(c, fiber.NewError(409, "Link Telegram first."))
+		}
+		return respond(c, result.Error)
+	})
+	g.Post("/workout-completed", func(c fiber.Ctx) error {
+		return respond(c, db.Model(&CalendarLink{}).
+			Where("user_id = ? AND chat_id IS NOT NULL AND briefing_time <> ''", c.Locals(user.UserIDKey)).
+			Update("last_workout_at", time.Now().UTC()).Error)
 	})
 	g.Post("/link", func(c fiber.Ctx) error {
 		if !listener {

@@ -141,6 +141,23 @@ beforehand, or leave it blank for none. The server checks every 15 seconds
 and retries failed sends until one minute after the start. Unlinking clears
 your reminders without changing shared events.
 
+### Morning briefing
+
+After linking, set a delivery time under **Calendar → Telegram morning briefing**
+and select **Enable briefing**. The schedule uses your browser's time zone at
+save time, including daylight saving changes. Update the schedule after moving
+time zones. Delivery is opt-in. The worker checks once per minute and retries
+within the hour after the scheduled time, never past local midnight.
+
+The private message includes today's owned and shared events (up to 12),
+unfinished to-do and shopping counts from shared Notes, and a daily phrase.
+Admins also get the current dashboard cycle balance and a daily average
+including today. Finishing a workout while subscribed records its latest
+completion date. Turning off the briefing clears that timestamp; unlinking
+also removes the schedule. Set `TELEGRAM_APP_URL` on the integrations service
+to the public HTTPS app URL to include buttons for Calendar, Notes, Workouts
+and, for admins, the dashboard. Without it the briefing is text only.
+
 ## Testing Telegram notifications
 
 To receive commands, set `TELEGRAM_LISTENER_ENABLED=true` on one backend

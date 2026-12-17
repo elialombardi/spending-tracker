@@ -21,6 +21,14 @@ export interface CalendarEvent extends EventDetails {
 const events = '/calendar/events';
 const link = '/calendar-telegram/link';
 
+export interface CalendarTelegram {
+  linked: boolean;
+  can_link: boolean;
+  enabled: boolean;
+  briefing_time: string;
+  briefing_zone: string;
+}
+
 export const calendarApi = baseApi.injectEndpoints({
   endpoints: build => ({
     calendarEvents: build.query<CalendarEvent[], { from: string; to: string }>({
@@ -37,9 +45,16 @@ export const calendarApi = baseApi.injectEndpoints({
       query: id => ({ url: `${events}/${id}`, method: 'DELETE' }),
       invalidatesTags: ['Calendar'],
     }),
-    calendarTelegram: build.query<{ linked: boolean; can_link: boolean; enabled: boolean }, void>({
+    calendarTelegram: build.query<CalendarTelegram, void>({
       query: () => link,
       providesTags: ['Calendar'],
+    }),
+    saveBriefing: build.mutation<void, { time: string; zone: string }>({
+      query: body => ({ url: '/calendar-telegram/briefing', method: 'PUT', body }),
+      invalidatesTags: ['Calendar'],
+    }),
+    recordBriefingWorkout: build.mutation<void, void>({
+      query: () => ({ url: '/calendar-telegram/workout-completed', method: 'POST' }),
     }),
     requestCalendarLink: build.mutation<{ code: string }, void>({
       query: () => ({ url: link, method: 'POST' }),

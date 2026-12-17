@@ -88,6 +88,9 @@ func Register(app *fiber.App, database *gorm.DB, authenticate *user.AuthMiddlewa
 		schedules = append(schedules, jobs.Start(ctx, 15*time.Second, func(ctx context.Context) {
 			calendar.Deliver(ctx, database, client.SendTo)
 		}))
+		schedules = append(schedules, jobs.Start(ctx, time.Minute, func(ctx context.Context) {
+			calendar.DeliverBriefings(ctx, database, time.Now(), client.SendBriefing)
+		}))
 	}
 	schedules = append(schedules, fantasy.StartBackgroundSync(ctx))
 	stopYoutubeCancellation := context.AfterFunc(ctx, video.Cancel)

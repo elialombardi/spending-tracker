@@ -1,5 +1,5 @@
-import { useReducer } from 'react';
-import { Dialog } from '@mui/material';
+import { useEffect, useReducer } from 'react';
+import { Alert, Dialog } from '@mui/material';
 import { initialState, workoutReducer } from './player/workoutReducer';
 import { useWorkoutSteps } from './player/hooks/useWorkoutSteps';
 import { useWorkoutTimer } from './player/hooks/useWorkoutTimer';
@@ -9,6 +9,7 @@ import { WorkoutDisplay } from './player/WorkoutDisplay';
 import { WorkoutProgress } from './player/WorkoutProgress';
 import { WorkoutActionTypes } from './player/types';
 import { needsGuide } from '../exerciseGuides';
+import { calendarApi } from '../../calendar/api';
 
 export default function WorkoutPlayer({ workout, onFinish }) {
   const stepsSequence = useWorkoutSteps(workout);
@@ -25,6 +26,10 @@ export default function WorkoutPlayer({ workout, onFinish }) {
   useWorkoutTimer(state, dispatch, stepsSequence);
 
   const isCompleted = currentStepIdx === stepsSequence.length - 1 && timeLeft === 0;
+  const [recordWorkout, recording] = calendarApi.useRecordBriefingWorkoutMutation();
+  useEffect(() => {
+    if (isCompleted) void recordWorkout();
+  }, [isCompleted, recordWorkout]);
   const totalProgress = stepsSequence.length > 0 
     ? ((currentStepIdx + 1) / stepsSequence.length) * 100 
     : 0;
@@ -66,6 +71,7 @@ export default function WorkoutPlayer({ workout, onFinish }) {
         timer={!isCompleted && currentStep.timer && needsGuide(currentStep.timer) ? currentStep.timer : null}
         onPause={() => { if (isActive) togglePlay(); }} />
 
+      {recording.isError && <Alert severity="error">Could not update the last workout for Telegram.</Alert>}
       {isCompleted ? (
         <WorkoutComplete onFinish={onFinish} />
       ) : (

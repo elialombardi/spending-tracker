@@ -72,6 +72,25 @@ func TestSharedCalendar(t *testing.T) {
 			t.Fatal("reused link code")
 		}
 	}
+	const briefing = "calendar-telegram/briefing"
+	const schedule = `{"time":"08:30","zone":"Europe/Rome"}`
+	call("eve", "PUT", briefing, schedule, 409)
+	call("alice", "PUT", briefing, `{"time":"25:00","zone":"UTC"}`, 400)
+	call("alice", "PUT", briefing, `{"time":"08:30","zone":"Unknown"}`, 400)
+	call("alice", "PUT", briefing, schedule, 204)
+	if got := call("alice", "GET", "calendar-telegram/link", "", 200); !strings.Contains(got, `"briefing_time":"08:30"`) {
+		t.Fatal(got)
+	}
+	call("alice", "POST", "calendar-telegram/workout-completed", "", 204)
+	var link CalendarLink
+	if err := db.First(&link, 1).Error; err != nil || link.LastWorkoutAt == nil {
+		t.Fatalf("missing completion: %v", err)
+	}
+	call("alice", "PUT", briefing, `{"time":""}`, 204)
+	var cleared CalendarLink
+	if err := db.First(&cleared, 1).Error; err != nil || cleared.LastWorkoutAt != nil || cleared.BriefingTime != "" {
+		t.Fatalf("briefing not cleared: %v", err)
+	}
 	const events = "calendar/events"
 	now := time.Now().UTC().Truncate(time.Second)
 	start := now.Add(5 * time.Minute).Format(time.RFC3339)

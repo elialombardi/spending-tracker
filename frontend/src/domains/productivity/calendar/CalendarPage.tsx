@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Alert, Box, Button, IconButton, LinearProgress, Paper, Stack, Typography } from '@mui/material';
+import { Alert, Box, Button, IconButton, LinearProgress, Paper, Stack, TextField, Typography } from '@mui/material';
 import { ChevronLeft, ChevronRight } from '@mui/icons-material';
 import {
   addDays, addMonths, differenceInCalendarDays, eachDayOfInterval, endOfMonth, format,
   isSameDay, isSameMonth, startOfDay, startOfMonth, startOfWeek,
 } from 'date-fns';
-import { calendarApi, errorMessage, type CalendarEvent } from './api';
+import { calendarApi, errorMessage, type CalendarEvent, type CalendarTelegram } from './api';
 import EventDialog from './EventDialog';
 
 const phrases = [
@@ -43,7 +43,49 @@ function DailyPhrase() {
   );
 }
 
-function TelegramSettings({ linked, canLink }: { linked: boolean; canLink: boolean }) {
+function MorningBriefing({ settings }: { settings: CalendarTelegram }) {
+  const [time, setTime] = useState(settings.briefing_time || '08:00');
+  const [save, result] = calendarApi.useSaveBriefingMutation();
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const active = Boolean(settings.briefing_time);
+  const unchanged = time === settings.briefing_time && zone === settings.briefing_zone;
+
+  return (
+    <Paper variant="outlined" sx={{ p: 2 }}>
+      <Stack spacing={2} component="form" onSubmit={event => {
+        event.preventDefault();
+        if (!unchanged && settings.enabled && !result.isLoading) void save({ time, zone });
+      }}>
+        <Box>
+          <Typography variant="h6" component="h2">Telegram morning briefing</Typography>
+          <Typography role="status">
+            {active ? `Scheduled daily at ${settings.briefing_time} (${settings.briefing_zone})` : 'Off'}
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            Receive your agenda, shared Notes to-do and shopping counts, last completed workout and a daily phrase.
+            Admins also receive the remaining cycle budget. Only your linked private chat receives this message.
+          </Typography>
+        </Box>
+        <Stack direction="row" useFlexGap spacing={1} sx={{ flexWrap: 'wrap', alignItems: 'center' }}>
+          <TextField type="time" label="Delivery time" required size="small" value={time}
+            disabled={!settings.enabled || result.isLoading} onChange={event => setTime(event.target.value)}
+            slotProps={{ inputLabel: { shrink: true } }} />
+          <Typography variant="body2">{zone}</Typography>
+          <Button variant="contained" type="submit" disabled={!settings.enabled || result.isLoading || unchanged || !time}>
+            {active ? 'Update schedule' : 'Enable briefing'}
+          </Button>
+          {active && <Button disabled={result.isLoading} onClick={() => void save({ time: '', zone: '' })}>
+            Turn off briefing
+          </Button>}
+        </Stack>
+        {result.error && <Alert severity="error">{errorMessage(result.error)}</Alert>}
+      </Stack>
+    </Paper>
+  );
+}
+
+function TelegramSettings({ settings }: { settings: CalendarTelegram }) {
+  const { linked, can_link: canLink } = settings;
   const [request, code] = calendarApi.useRequestCalendarLinkMutation();
   const [unlink, removal] = calendarApi.useUnlinkCalendarMutation();
   calendarApi.useCalendarTelegramQuery(undefined, { pollingInterval: code.data && !linked ? 5000 : 0 });
@@ -53,8 +95,9 @@ function TelegramSettings({ linked, canLink }: { linked: boolean; canLink: boole
 
   return (
     <Stack spacing={1} sx={{ alignItems: 'start' }}>
+      {linked && <MorningBriefing key={`${settings.briefing_time}:${settings.briefing_zone}`} settings={settings} />}
       {linked ? <Button color="inherit" disabled={removal.isLoading} onClick={() => {
-        if (window.confirm('Unlink Telegram and clear all your calendar reminders?')) void unlink();
+        if (window.confirm('Unlink Telegram and clear your morning briefing and all calendar reminders?')) void unlink();
       }}>Unlink Telegram</Button> : canLink ?
         <Button disabled={code.isLoading} onClick={() => void request()}>
           {code.data ? 'Get a new Telegram code' : 'Link Telegram for reminders'}
@@ -147,7 +190,7 @@ export default function CalendarPage() {
       {telegram.isError && <Alert severity="error" action={<Button onClick={telegram.refetch}>Retry</Button>}>Could not check Telegram.</Alert>}
       {telegram.data && <>
         {!telegram.data.enabled && <Alert severity="warning">Telegram delivery is disabled on this server.</Alert>}
-        <TelegramSettings linked={telegram.data.linked} canLink={telegram.data.can_link} />
+        <TelegramSettings settings={telegram.data} />
       </>}
       {editing && <EventDialog day={day} event={editing === 'new' ? undefined : editing}
         linked={telegram.data?.linked && telegram.data.enabled}

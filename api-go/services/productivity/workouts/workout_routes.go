@@ -25,6 +25,7 @@ func (h *WorkoutHandler) RegisterRoutes(app *fiber.App, authMiddleware *user.Aut
 	sessions.Post("/", h.CreateSession)
 	sessions.Get("/", h.ListSessions)
 	sessions.Get("/:id", h.GetSessionByID)
+	sessions.Put("/order", h.ReorderSessions)
 	sessions.Put("/:id", h.UpdateSession)
 	sessions.Delete("/:id", h.DeleteSession)
 

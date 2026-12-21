@@ -1,6 +1,6 @@
 // components/SessionLibrary.jsx
 import { useState, useMemo } from 'react';
-import { Box, Button, Card, CardContent, List, Paper, Typography, Stack } from '@mui/material';
+import { Alert, Box, Button, Card, CardContent, List, Paper, Typography, Stack } from '@mui/material';
 import Add from '@mui/icons-material/Add';
 import Delete from '@mui/icons-material/Delete';
 import Pencil from '@mui/icons-material/Edit';
@@ -9,6 +9,11 @@ import FitnessCenterIcon from '@mui/icons-material/FitnessCenter';
 import TimerIcon from '@mui/icons-material/Timer';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import { workoutsApi } from '../api';
+import ReorderButtons from '../../../../shared/ui/ReorderButtons';
+import { calculateSessionDuration, moveSession, sortSessions, type SessionSort } from '../sessionOrder';
+import SessionSortMenu from './SessionSortMenu';
+import { useSessionDrag } from './useSessionDrag';
+import type { Session } from '../types';
 
 // Utility function to format duration
 function formatDuration(seconds) {
@@ -26,38 +31,41 @@ function formatDuration(seconds) {
   return parts.join(' ');
 }
 
-// Calculate total duration of a session
-function calculateSessionDuration(session) {
-  if (!session || !session.timers || session.timers.length === 0) {
-    return 0;
-  }
-  
-  // Calculate duration per round (sum of all timers)
-  const durationPerRound = session.timers.reduce((sum, timer) => sum + (timer.duration || 0), 0);
-  
-  // Add prepare duration if present
-  const prepareDuration = session.roundPrepareDuration || 0;
-  
-  const totalRounds = session.rounds;
-  const totalWorkDuration = prepareDuration + durationPerRound * totalRounds * session.cycles;
-  
-  // Add cycle rests (between cycles, not after the last one)
-  const cycleRestDuration = session.CycleRestDuration || 0;
-  const totalRestDuration = cycleRestDuration * Math.max(0, session.cycles - 1);
-  
-  return totalWorkDuration + totalRestDuration;
+interface Props {
+  sessions: Session[];
+  onReorder: (update: (current: Session[]) => Session[]) => void;
+  onAddToWorkout: (session: Session) => void;
+  onDeleteSession: (id: number) => void;
+  onEditSession: (id: number) => void;
 }
 
-export default function SessionLibrary({ sessions, onAddToWorkout, onDeleteSession, onEditSession }) {
+export default function SessionLibrary({ sessions, onReorder, onAddToWorkout, onDeleteSession, onEditSession }: Props) {
   const [deletingId, setDeletingId] = useState(null);
+  const [view, setView] = useState<SessionSort | 'manual'>('manual');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const busy = saving || deletingId !== null;
+  const manual = view === 'manual';
+  const visible = useMemo(() => view === 'manual' ? sessions : sortSessions(sessions, view), [sessions, view]);
 
-  // Memoize calculated durations for performance
-  const sessionsWithDuration = useMemo(() => {
-    return sessions.map(session => ({
-      ...session,
-      totalDuration: calculateSessionDuration(session)
-    }));
-  }, [sessions]);
+  const move = async (from: number, to: number) => {
+    setSaving(true);
+    setError(null);
+    try {
+      const ids = moveSession(sessions, from, to).map(session => {
+        if (!session.id) throw new Error('Save sessions before reordering.');
+        return session.id;
+      });
+      await workoutsApi.reorderSessions(ids);
+      const ranks = new Map(ids.map((id, index) => [id, index]));
+      onReorder(current => [...current].sort((a, b) => (ranks.get(a.id) ?? -1) - (ranks.get(b.id) ?? -1)));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save library order.');
+    } finally {
+      setSaving(false);
+    }
+  };
+  const { dragProps, source, target } = useSessionDrag(move, busy || !manual || sessions.length < 2);
 
   const handleDelete = async (id) => {
     try {
@@ -80,9 +88,22 @@ export default function SessionLibrary({ sessions, onAddToWorkout, onDeleteSessi
       <Typography variant="h6" gutterBottom  sx={{ fontWeight: "bold" }}>
         Session Library
       </Typography>
+      {sessions.length > 1 && (
+        <Box sx={{ mb: 1 }}>
+          <SessionSortMenu view={view} onSort={setView} onManual={() => setView('manual')} disabled={busy} />
+          <Typography variant="caption" sx={{ display: 'block' }} color="text.secondary">
+            {saving ? 'Saving order...' : manual ? 'Manual moves save for everyone.' : 'Only your view is sorted.'}
+          </Typography>
+        </Box>
+      )}
+      {error && <Alert severity="error" onClose={() => setError(null)}>{error}</Alert>}
       <List dense disablePadding>
-        {sessionsWithDuration.map((sess) => (
-          <Card key={sess.id} variant="outlined" sx={{ mb: 1, width: '100%' }}>
+        {visible.map((sess, index) => (
+          <Card key={sess.id} variant="outlined" {...dragProps(index)} sx={{
+            mb: 1, width: '100%', opacity: source === index ? 0.5 : 1,
+            cursor: manual && !busy && sessions.length > 1 ? 'grab' : 'default',
+            borderColor: target === index ? 'primary.main' : 'divider',
+          }}>
             <CardContent sx={{ p: 1.5, '&:last-child': { pb: 1.5 } }}>
               <Box
                 sx={{
@@ -116,7 +137,7 @@ export default function SessionLibrary({ sessions, onAddToWorkout, onDeleteSessi
                       }}
                     >
                       <AccessTimeIcon sx={{ fontSize: '0.9rem' }} />
-                      {formatDuration(sess.totalDuration)}
+                      {formatDuration(calculateSessionDuration(sess))}
                     </Box>
                   </Box>
                   
@@ -205,6 +226,10 @@ export default function SessionLibrary({ sessions, onAddToWorkout, onDeleteSessi
                     flexWrap: 'wrap',
                   }}
                 >
+                  {manual && (
+                    <ReorderButtons label={sess.name} index={index} count={sessions.length} busy={busy}
+                      onMove={offset => move(index, index + offset)} />
+                  )}
                   <Button
                     size="small"
                     variant="outlined"
@@ -219,7 +244,7 @@ export default function SessionLibrary({ sessions, onAddToWorkout, onDeleteSessi
                     variant="outlined"
                     startIcon={<Delete />}
                     color="error"
-                    disabled={deletingId === sess.id}
+                    disabled={busy}
                     onClick={() => handleDelete(sess.id)}
                   >
                     Delete

@@ -9,6 +9,7 @@ import (
 // Session represents a configured set of interval timers
 type Session struct {
 	ID                   uint           `gorm:"column:id;primaryKey" json:"id"`
+	LibraryPosition      int            `gorm:"not null;default:0" json:"-"`
 	Name                 string         `gorm:"column:name;type:varchar(100);not null" json:"name"`
 	Description          string         `gorm:"type:varchar(1000)" json:"description"`
 	Rounds               int            `gorm:"column:rounds;not null;default:1" json:"rounds"`

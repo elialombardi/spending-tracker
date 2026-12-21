@@ -5,13 +5,23 @@ import { workoutsApi } from '../api';
 
 import WorkoutHeader from './WorkoutHeader';
 import WorkoutImportDialog from './WorkoutImportDialog';
-import type { ImportedWorkout, Workout } from '../types';
+import type { ImportedWorkout, Session, Workout } from '../types';
 import SessionFormModal from './SessionFormModal';
 import SessionLibrary from './SessionLibrary';
 import WorkoutAssembly from './WorkoutAssembly';
 
+async function loadLibrary() {
+  const sessions: Session[] = [];
+  for (let page = 1; ; page++) {
+    const result = await workoutsApi.listSessions({ page, limit: 100 });
+    if (!result) throw new Error('Failed to load the session library');
+    sessions.push(...result.data);
+    if (page >= result.meta.totalPages) return sessions;
+  }
+}
+
 export default function SessionBuilder({ onStartWorkout }) {
-  const [sessions, setSessions] = useState([]);
+  const [sessions, setSessions] = useState<Session[]>([]);
   const [workouts, setWorkouts] = useState([]);
 
   // Active Workout State
@@ -36,14 +46,14 @@ export default function SessionBuilder({ onStartWorkout }) {
       try {
         setLoading(true);
         const [sessionsRes, workoutsRes] = await Promise.all([
-          workoutsApi.listSessions({ page: 1, limit: 50 }),
+          loadLibrary(),
           workoutsApi.listWorkouts
             ? workoutsApi.listWorkouts()
             : Promise.resolve({ data: [] }),
         ]);
 
         if (isMounted) {
-          setSessions(sessionsRes?.data || []);
+          setSessions(sessionsRes);
           setWorkouts(workoutsRes?.data || []);
         }
       } catch (err) {
@@ -72,7 +82,7 @@ export default function SessionBuilder({ onStartWorkout }) {
 
   const handleImport = (workout: ImportedWorkout) => {
     setWorkouts((prev) => [workout, ...prev]);
-    setSessions((prev) => [...workout.sessions, ...prev]);
+    setSessions((prev) => [...workout.sessions].reverse().concat(prev));
     loadWorkout(workout);
     setError(null);
     setImportOpen(false);
@@ -246,6 +256,7 @@ export default function SessionBuilder({ onStartWorkout }) {
         <Grid   size={{ xs: 12, md: 6 }}>
           <SessionLibrary
             sessions={sessions}
+            onReorder={setSessions}
             onAddToWorkout={handleAddToWorkout}
             onDeleteSession={(deletedId) =>
               setSessions((prev) => prev.filter((s) => s.id !== deletedId))

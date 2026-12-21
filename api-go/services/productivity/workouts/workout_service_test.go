@@ -120,6 +120,51 @@ func TestImportWorkout(t *testing.T) {
 	}
 }
 
+func TestLibraryOrderIsAtomicAndIndependentOfWorkoutOrder(t *testing.T) {
+	db := workoutTestDB(t)
+	if err := db.AutoMigrate(&Session{}, &Timer{}, &Workout{}, &WorkoutSession{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Create(&[]Session{{Name: "A"}, {Name: "B"}, {Name: "C"}}).Error; err != nil {
+		t.Fatal(err)
+	}
+	service := NewWorkoutService(db)
+	workout, err := service.CreateWorkout(&CreateWorkoutRequest{Name: "Repeat", SessionIDs: []uint{2, 1, 2}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	app := fiber.New()
+	app.Put("/order", NewWorkoutHandler(service).ReorderSessions)
+	put := func(body string, status int) {
+		t.Helper()
+		req := httptest.NewRequest("PUT", "/order", strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		res, err := app.Test(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		if res.StatusCode != status {
+			t.Fatalf("order %s: got %d, want %d", body, res.StatusCode, status)
+		}
+	}
+	put(`{"sessionIds":[1,3,2]}`, 204)
+	put(`{"sessionIds":[2,2,1]}`, 422)
+	put(`{"sessionIds":[2,1]}`, 409)
+	put(`{"sessionIds":[2,1,99]}`, 409)
+	for i, id := range []uint{1, 3, 2} {
+		page, err := service.ListSessions(&PaginationQuery{Page: i + 1, Limit: 1})
+		if err != nil || len(page.Data) != 1 || page.Data[0].ID != id {
+			t.Fatalf("page %d: got %+v, %v, want session %d", i+1, page, err, id)
+		}
+	}
+	saved, err := service.GetWorkoutByID(workout.ID)
+	if err != nil || len(saved.Sessions) != 3 || saved.Sessions[0].ID != 2 ||
+		saved.Sessions[1].ID != 1 || saved.Sessions[2].ID != 2 {
+		t.Fatalf("library order changed playback: %+v, %v", saved, err)
+	}
+}
+
 func TestListSessionsStopsAfterCountFailure(t *testing.T) {
 	db := workoutTestDB(t)
 	countErr := errors.New("count unavailable")

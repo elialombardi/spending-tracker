@@ -1,5 +1,6 @@
 export const endpoints = {
   listSessions: { method: "GET", path: "/api/sessions" },
+  reorderSessions: { method: "PUT", path: "/api/sessions/order" },
   getSession: { method: "GET", path: "/api/sessions/:id" },
   createSession: { method: "POST", path: "/api/sessions" },
   updateSession: { method: "PUT", path: "/api/sessions/:id" },

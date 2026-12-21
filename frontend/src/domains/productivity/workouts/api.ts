@@ -20,6 +20,9 @@ function buildQuery(params: QueryParams = {}) {
 export const workoutsApi = {
   // Sessions
   listSessions: async (params?: QueryParams) => fetchJSON<PaginatedResponse<Session>>(`${endpoints.listSessions.path}${buildQuery(params)}`),
+  reorderSessions: (sessionIds: number[]) => fetchJSON<void>(endpoints.reorderSessions.path, {
+    method: 'PUT', body: JSON.stringify({ sessionIds }),
+  }),
   getSession: async (id: number | string) => fetchJSON<Session>(endpoints.getSession.path.replace(':id', encodeURIComponent(String(id)))),
   createSession: async (session: Session) => fetchJSON<Session>(endpoints.createSession.path, { method: 'POST', body: JSON.stringify(session) }),
   updateSession: async (id: number | string, session: Partial<Session>) => fetchJSON<Session>(endpoints.updateSession.path.replace(':id', encodeURIComponent(String(id))), { method: 'PUT', body: JSON.stringify(session) }),

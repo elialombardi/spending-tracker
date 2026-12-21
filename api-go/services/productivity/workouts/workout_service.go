@@ -4,6 +4,7 @@ import (
 	"errors"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type WorkoutService interface {
@@ -11,6 +12,7 @@ type WorkoutService interface {
 	CreateSession(req *CreateSessionRequest) (*SessionResponse, error)
 	GetSessionByID(id uint) (*SessionResponse, error)
 	ListSessions(query *PaginationQuery) (*PaginatedResponse[SessionResponse], error)
+	ReorderSessions(ids []uint) error
 	UpdateSession(id uint, req *UpdateSessionRequest) (*SessionResponse, error)
 	DeleteSession(id uint) error
 
@@ -78,7 +80,40 @@ func (s *workoutService) GetSessionByID(id uint) (*SessionResponse, error) {
 }
 
 func (s *workoutService) ListSessions(query *PaginationQuery) (*PaginatedResponse[SessionResponse], error) {
-	return listPage(s.db, query, preloadSessionTimers, mapSessionToResponse)
+	return listPage(s.db, query, func(db *gorm.DB) *gorm.DB {
+		return preloadSessionTimers(db).Order("library_position ASC, id DESC")
+	}, mapSessionToResponse)
+}
+
+var errLibraryChanged = errors.New("session library changed; reload before reordering")
+
+func (s *workoutService) ReorderSessions(ids []uint) error {
+	return s.db.Transaction(func(tx *gorm.DB) error {
+		var sessions []Session
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
+			Select("id", "library_position").Order("id").Find(&sessions).Error; err != nil {
+			return err
+		}
+		positions := make(map[uint]int, len(ids))
+		for i, id := range ids {
+			positions[id] = i + 1
+		}
+		if len(positions) != len(sessions) || len(ids) != len(sessions) {
+			return errLibraryChanged
+		}
+		for _, session := range sessions {
+			position, ok := positions[session.ID]
+			if !ok {
+				return errLibraryChanged
+			}
+			if position != session.LibraryPosition {
+				if err := tx.Model(&session).UpdateColumn("library_position", position).Error; err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	})
 }
 
 func (s *workoutService) UpdateSession(id uint, req *UpdateSessionRequest) (*SessionResponse, error) {
@@ -115,7 +150,7 @@ func (s *workoutService) UpdateSession(id uint, req *UpdateSessionRequest) (*Ses
 			session.Timers = sessionTimers(session.ID, req.Timers)
 		}
 
-		return tx.Save(&session).Error
+		return tx.Omit("LibraryPosition").Save(&session).Error
 	})
 
 	if err != nil {

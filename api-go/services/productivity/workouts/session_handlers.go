@@ -1,6 +1,7 @@
 package workouts
 
 import (
+	"errors"
 	"strconv"
 
 	"github.com/gofiber/fiber/v3"
@@ -53,6 +54,25 @@ func (h *WorkoutHandler) ListSessions(c fiber.Ctx) error {
 	}
 
 	return c.JSON(resp)
+}
+
+func (h *WorkoutHandler) ReorderSessions(c fiber.Ctx) error {
+	var req struct {
+		SessionIDs []uint `json:"sessionIds" validate:"required,min=1,unique,dive,gt=0"`
+	}
+	if err := c.Bind().Body(&req); err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Invalid JSON body"})
+	}
+	if err := h.validate.Struct(&req); err != nil {
+		return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{"error": err.Error()})
+	}
+	if err := h.service.ReorderSessions(req.SessionIDs); err != nil {
+		if errors.Is(err, errLibraryChanged) {
+			return c.Status(fiber.StatusConflict).JSON(fiber.Map{"error": err.Error()})
+		}
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
+	}
+	return c.SendStatus(fiber.StatusNoContent)
 }
 
 func (h *WorkoutHandler) UpdateSession(c fiber.Ctx) error {

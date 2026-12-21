@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import {
   IconButton,
   List,
@@ -17,6 +17,9 @@ import WorkoutActions from './WorkoutActions';
 import ReorderButtons from '../../../../shared/ui/ReorderButtons';
 import ExerciseGuide from './ExerciseGuide';
 import { needsGuide } from '../exerciseGuides';
+import { calculateSessionDuration, moveSession, sortSessions } from '../sessionOrder';
+import SessionSortMenu from './SessionSortMenu';
+import { useSessionDrag } from './useSessionDrag';
 
 // Utility function to format duration
 function formatDuration(seconds) {
@@ -34,22 +37,6 @@ function formatDuration(seconds) {
   return parts.join(' ');
 }
 
-// Calculate total duration of a session
-function calculateSessionDuration(session) {
-  if (!session || !session.timers || session.timers.length === 0) {
-    return 0;
-  }
-  
-  const durationPerRound = session.timers.reduce((sum, timer) => sum + (timer.duration || 0), 0);
-  const prepareDuration = session.roundPrepareDuration || 0;
-  const totalRounds = session.rounds;
-  const totalWorkDuration = prepareDuration + durationPerRound * totalRounds * session.cycles;
-  const cycleRestDuration = session.CycleRestDuration || 0;
-  const totalRestDuration = cycleRestDuration * Math.max(0, session.cycles - 1);
-  
-  return totalWorkDuration + totalRestDuration;
-}
-
 export default function WorkoutAssembly({
   workoutName,
   onWorkoutNameChange,
@@ -62,8 +49,8 @@ export default function WorkoutAssembly({
   onDeleteWorkout,
   onReorderSessions,
 }) {
-  const [draggedIndex, setDraggedIndex] = useState(null);
-  const [dragOverIndex, setDragOverIndex] = useState(null);
+  const move = (from: number, to: number) => onReorderSessions(moveSession(workoutSequence, from, to));
+  const { dragProps, source, target } = useSessionDrag(move, savingWorkout);
 
   // Calculate total workout duration
   const totalWorkoutDuration = useMemo(() => {
@@ -73,52 +60,6 @@ export default function WorkoutAssembly({
   }, [workoutSequence]);
 
   const formattedDuration = formatDuration(totalWorkoutDuration);
-
-  // Drag and drop handlers
-  const handleDragStart = (e, index) => {
-    setDraggedIndex(index);
-    e.dataTransfer.effectAllowed = 'move';
-    // For better visual feedback
-    e.currentTarget.style.opacity = '0.5';
-  };
-
-  const handleDragEnd = (e) => {
-    e.currentTarget.style.opacity = '1';
-    setDraggedIndex(null);
-    setDragOverIndex(null);
-  };
-
-  const handleDragOver = (e, index) => {
-    e.preventDefault();
-    e.dataTransfer.dropEffect = 'move';
-    setDragOverIndex(index);
-  };
-
-  const handleDragLeave = () => {
-    setDragOverIndex(null);
-  };
-
-  const handleDrop = (e, dropIndex) => {
-    e.preventDefault();
-    e.currentTarget.style.opacity = '1';
-    
-    if (draggedIndex === null || draggedIndex === dropIndex) {
-      setDraggedIndex(null);
-      setDragOverIndex(null);
-      return;
-    }
-
-    moveSession(draggedIndex, dropIndex);
-    setDraggedIndex(null);
-    setDragOverIndex(null);
-  };
-
-  const moveSession = (from: number, to: number) => {
-    const reordered = [...workoutSequence];
-    const [session] = reordered.splice(from, 1);
-    reordered.splice(to, 0, session);
-    onReorderSessions?.(reordered);
-  };
 
   return (
     <Paper sx={{ p: 3, bgcolor: 'action.hover' }} elevation={2}>
@@ -170,22 +111,22 @@ export default function WorkoutAssembly({
         </Typography>
       ) : (
         <>
+          {workoutSequence.length > 1 && (
+            <SessionSortMenu disabled={savingWorkout}
+              onSort={sort => onReorderSessions(sortSessions(workoutSequence, sort))} />
+          )}
           <List dense>
             {workoutSequence.map((sess, index) => {
               const sessionDuration = calculateSessionDuration(sess);
               const formattedSessionDuration = formatDuration(sessionDuration);
-              const isDragOver = dragOverIndex === index;
+              const isDragOver = target === index;
               
               return (
                 <ListItem
                   key={sess.instanceId || index}
-                  draggable
-                  onDragStart={(e) => handleDragStart(e, index)}
-                  onDragEnd={handleDragEnd}
-                  onDragOver={(e) => handleDragOver(e, index)}
-                  onDragLeave={handleDragLeave}
-                  onDrop={(e) => handleDrop(e, index)}
+                  {...dragProps(index)}
                   sx={{ 
+                    opacity: source === index ? 0.5 : 1,
                     bgcolor: isDragOver ? 'action.selected' : 'background.paper',
                     mb: 1, 
                     borderRadius: 1,
@@ -226,7 +167,7 @@ export default function WorkoutAssembly({
                     />
                     
                     <ReorderButtons label={sess.name} index={index} count={workoutSequence.length}
-                      onMove={offset => moveSession(index, index + offset)} />
+                      busy={savingWorkout} onMove={offset => move(index, index + offset)} />
                       <IconButton 
                         aria-label={`Remove ${sess.name}`}
                         edge="end" 

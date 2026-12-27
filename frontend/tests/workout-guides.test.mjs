@@ -1,6 +1,36 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { findGuide, needsGuide, validImageUrl } from '../src/domains/productivity/workouts/exerciseGuides.ts'
+import { findPhotos, loadPhotos } from '../src/domains/productivity/workouts/exercisePhotos.ts'
+
+test('photos match English names and Italian aliases without guessing variations', () => {
+    const lunge = { name: 'Dumbbell Lunges' }
+    assert.equal(findPhotos([lunge], ' Affondi con manubri '), lunge)
+    assert.equal(findPhotos([lunge], 'dumbbell-lunges'), lunge)
+    assert.equal(findPhotos([lunge], 'Affondi laterali con manubri'), undefined)
+    assert.equal(findPhotos([lunge], 'Lunges'), undefined)
+    assert.equal(findPhotos([lunge, { ...lunge }], lunge.name), undefined)
+})
+
+test('photo library retries failures, caches only illustrated entries and restricts image paths', async t => {
+    const fetch = t.mock.method(globalThis, 'fetch', async (_url, options) => {
+        assert.equal(options.credentials, 'omit')
+        assert.equal(options.referrerPolicy, 'no-referrer')
+        return Response.json([
+            { name: 'Pushups', equipment: 'body only', images: ['Pushups/0.jpg', 'Pushups/1.jpg', '../other.jpg'] },
+            { name: 'Empty', images: [] },
+            { name: 'External', images: ['https://example.org/1.jpg'] },
+        ])
+    })
+    fetch.mock.mockImplementationOnce(async () => new Response(null, { status: 503 }))
+    await assert.rejects(loadPhotos(), /503/)
+    const entries = await loadPhotos()
+    assert.deepEqual(entries.map(entry => entry.name), ['Pushups'])
+    assert.deepEqual(entries[0].images, [0, 1].map(i =>
+        `https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Pushups/${i}.jpg`))
+    assert.equal(await loadPhotos(), entries)
+    assert.equal(fetch.mock.callCount(), 2)
+})
 
 test('guide matching recognizes exact aliases but never infers a different exercise variation', () => {
     assert.equal(findGuide('  PUSH  UPS  ').name, 'Push-up')

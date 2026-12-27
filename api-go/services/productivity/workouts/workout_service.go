@@ -45,6 +45,7 @@ func sessionTimers(sessionID uint, inputs []CreateTimerRequest) []Timer {
 			Color:       t.Color,
 			Description: t.Description,
 			ImageURL:    t.ImageURL,
+			LookupName:  t.LookupName,
 		}
 	}
 	return timers
@@ -345,6 +346,7 @@ func mapSessionToResponse(s *Session) *SessionResponse {
 			Color:       t.Color,
 			Description: t.Description,
 			ImageURL:    t.ImageURL,
+			LookupName:  t.LookupName,
 			CreatedAt:   t.CreatedAt,
 			UpdatedAt:   t.UpdatedAt,
 		}

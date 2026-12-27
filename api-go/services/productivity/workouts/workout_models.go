@@ -33,6 +33,7 @@ type Timer struct {
 	Color       string    `gorm:"type:varchar(10)" json:"color"`
 	Description string    `gorm:"type:varchar(1000)" json:"description"`
 	ImageURL    string    `gorm:"type:varchar(2048)" json:"imageUrl"`
+	LookupName  string    `gorm:"type:varchar(100)" json:"lookupName,omitempty"`
 	CreatedAt   time.Time `json:"created_at"`
 	UpdatedAt   time.Time `json:"updated_at"`
 }

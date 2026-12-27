@@ -15,11 +15,14 @@ import { secondsToTime, timeToSeconds, isValidTimeFormat } from '../times';
 import { exerciseNames, validImageUrl } from '../exerciseGuides';
 import ExerciseGuide from './ExerciseGuide';
 import WgerLibrary from './WgerLibrary';
+import { usePhotoCatalog } from './usePhotoCatalog';
 
 const COLOR_OPTIONS = { Amber: '#f59e0b', Red: '#ef4444', Green: '#10b981', Blue: '#3b82f6', Purple: '#8b5cf6', Pink: '#ec4899' };
 
 export default function TimerEditModal({ open, timer, onClose, onSave }) {
   const [name, setName] = useState(timer.name);
+  const [lookupName, setLookupName] = useState(timer.lookupName ?? '');
+  const { photos, failed } = usePhotoCatalog(open);
   const [duration, setDuration] = useState(() => secondsToTime(timer.duration));
   const [color, setColor] = useState(timer.color || '#3b82f6');
   const [error, setError] = useState('');
@@ -50,6 +53,7 @@ export default function TimerEditModal({ open, timer, onClose, onSave }) {
     onSave({
       ...timer,
       name: name.trim(),
+      lookupName: lookupName.trim(),
       duration: durationInSeconds,
       color,
       description: description.trim(),
@@ -85,7 +89,7 @@ export default function TimerEditModal({ open, timer, onClose, onSave }) {
           <TextField
             label="Timer Title"
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => { setName(e.target.value); setLookupName(''); }}
             fullWidth
             size="small"
             error={!!error && !name.trim()}
@@ -95,13 +99,21 @@ export default function TimerEditModal({ open, timer, onClose, onSave }) {
           <datalist id="exercise-names">
             {exerciseNames.map(title => <option key={title} value={title} />)}
           </datalist>
+          <TextField label="English lookup name" size="small" value={lookupName}
+            onChange={event => setLookupName(event.target.value)}
+            slotProps={{ htmlInput: { maxLength: 100, list: 'photo-names' } }}
+            helperText={failed ? 'Photo suggestions unavailable.' : 'Optional. Choose a photo reference without changing the timer title.'} />
+          <datalist id="photo-names">
+            {photos?.map(entry => <option key={entry.name} value={entry.name} />)}
+          </datalist>
           <Button variant="outlined" onClick={() => setBrowse(true)}>Browse wger library</Button>
           {browse && (
             <Dialog open fullWidth maxWidth="xs" onClose={() => setBrowse(false)}>
               <DialogTitle>wger exercise library</DialogTitle>
               <DialogContent sx={{ overflowWrap: 'anywhere' }}>
-                <WgerLibrary title={name} onSelect={title => {
+                <WgerLibrary title={lookupName.trim() || name} onSelect={title => {
                   setName(title);
+                  setLookupName('');
                   setBrowse(false);
                 }} />
               </DialogContent>
@@ -127,7 +139,7 @@ export default function TimerEditModal({ open, timer, onClose, onSave }) {
             helperText={invalidImage ? 'Use a valid HTTPS image URL.' : 'Optional. Use a direct link from a source you trust.'}
             value={imageUrl} onChange={event => setImageUrl(event.target.value)}
             slotProps={{ htmlInput: { maxLength: 2048 } }} />
-          {name.trim() && <ExerciseGuide timer={{ ...timer, name, description, imageUrl: imageUrl.trim() }} />}
+          {name.trim() && <ExerciseGuide timer={{ ...timer, name, lookupName, description, imageUrl: imageUrl.trim() }} />}
           <Box>
             <Typography variant="caption" color="text.secondary" sx={{ mb: 1, display: 'block' }}>
               Color Badge

@@ -28,7 +28,21 @@ export function FolderDialog({
     onSubmit,
 }: FolderDialogProps) {
     return (
-        <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs">
+        <Dialog
+            open={open}
+            onClose={onClose}
+            fullWidth
+            maxWidth="xs"
+            slotProps={{
+                paper: {
+                    component: 'form',
+                    onSubmit: (event) => {
+                        event.preventDefault();
+                        onSubmit();
+                    },
+                },
+            }}
+        >
             <DialogTitle>{mode === 'create' ? 'Create folder' : 'Edit folder'}</DialogTitle>
             <DialogContent>
                 {errorMessage && <Alert severity="error">{errorMessage}</Alert>}
@@ -43,10 +57,10 @@ export function FolderDialog({
                 />
             </DialogContent>
             <DialogActions>
-                <Button onClick={onClose}>Cancel</Button>
+                <Button type="button" onClick={onClose}>Cancel</Button>
                 <Button
                     variant="contained"
-                    onClick={onSubmit}
+                    type="submit"
                     disabled={!folderName.trim() || isSaving}
                 >
                     Save

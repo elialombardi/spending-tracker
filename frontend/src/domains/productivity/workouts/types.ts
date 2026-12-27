@@ -6,6 +6,7 @@ export interface Timer {
   color?: string;
   description?: string;
   imageUrl?: string;
+  lookupName?: string;
 }
 
 export interface PaginatedResponse<T> {

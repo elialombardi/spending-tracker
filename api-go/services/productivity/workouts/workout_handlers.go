@@ -29,6 +29,7 @@ func (h *WorkoutHandler) ImportWorkout(c fiber.Ctx) error {
 		for j := range session.Timers {
 			timer := &session.Timers[j]
 			timer.Name = strings.TrimSpace(timer.Name)
+			timer.LookupName = strings.TrimSpace(timer.LookupName)
 		}
 	}
 	if err := h.validate.Struct(&req); err != nil {
